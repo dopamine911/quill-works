@@ -21,6 +21,7 @@ Prints a markdown timeline and scorecard per log, and a comparison table when gi
 
 import argparse
 import collections
+import datetime
 import json
 import pathlib
 import re
@@ -81,6 +82,14 @@ BASH_EVENT_PATTERNS = [
 # detectable; its *outcome* is not, from this data. So the timeline records that a gate ran and says nothing
 # about how it went — shipping an unreliable field beside reliable ones is how a scorecard stops being
 # trustworthy as a whole.
+
+# Fields emitted by --row, in order. Kept as one list so the header and the rows cannot drift apart.
+ROW_FIELDS = [
+    "log_entries", "human_messages", "queued_messages", "longest_queued_run",
+    "corrections", "confusion_messages", "interrupts",
+    "assistant_messages", "assistant_per_human", "tool_calls_per_human",
+    "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
+]
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
@@ -372,7 +381,17 @@ def main():
     parser.add_argument("logs", nargs="+", help="session .jsonl path(s)")
     parser.add_argument("--label", action="append", default=[], help="label per log, in order")
     parser.add_argument("--json", action="store_true", help="emit scorecards as JSON instead of markdown")
+    parser.add_argument(
+        "--row",
+        action="store_true",
+        help="emit one TSV row per log — for sampling a live session on an interval",
+    )
+    parser.add_argument("--row-header", action="store_true", help="print the TSV header and exit")
     arguments = parser.parse_args()
+
+    if arguments.row_header:
+        print("\t".join(["sampled_at", "label"] + ROW_FIELDS + ["friction", "last_event", "idle_min"]))
+        return
 
     scorecards = {}
     sections = []
@@ -384,6 +403,25 @@ def main():
         scorecard["unparseable_lines"] = unparseable
         scorecards[label] = scorecard
         sections.append(render(label, log_path, entries, unparseable, events, scorecard))
+
+    if arguments.row:
+        sampled_at = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
+        for label, scorecard in scorecards.items():
+            last_event = scorecard["span"][1] if scorecard["span"] else ""
+            idle_minutes = ""
+            if last_event:
+                last_moment = datetime.datetime.fromisoformat(last_event.replace("Z", "+00:00"))
+                idle_seconds = (datetime.datetime.now(datetime.timezone.utc) - last_moment).total_seconds()
+                idle_minutes = f"{idle_seconds / 60:.1f}"
+            friction = (
+                scorecard["corrections"]
+                + scorecard["queued_messages"]
+                + scorecard["confusion_messages"]
+                + scorecard["interrupts"]
+            )
+            values = [str(scorecard[field]) for field in ROW_FIELDS]
+            print("\t".join([sampled_at, label] + values + [str(friction), last_event, idle_minutes]))
+        return
 
     if arguments.json:
         json.dump(scorecards, sys.stdout, indent=2)
