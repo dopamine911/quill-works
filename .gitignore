@@ -1,0 +1,8 @@
+# Machine-local launcher state. Which experiment is active is a property of this machine, not of the
+# project — committed, it would travel as a stale default and silently point someone else's run at the
+# wrong prompt.
+system-prompt/.active-experiment
+
+# Editor / OS noise
+.DS_Store
+*.swp
