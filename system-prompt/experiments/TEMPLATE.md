@@ -17,7 +17,7 @@
 | Model | *from the log, not from memory* |
 | Permission mode at start | |
 | Session id(s) | |
-| Log(s) | `NNN/logs/<session>.jsonl` |
+| Log(s) | `logs/NNN/<session>.jsonl` — gitignored; extract anything load-bearing into a committed file beside these results (see `logs/README.md`) |
 | Repo + commit at start | |
 | Dates | |
 | Wall clock | *first to last timestamp in the log* |
