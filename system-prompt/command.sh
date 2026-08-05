@@ -65,7 +65,16 @@ _quill_experiment_rows() {
     [[ -r "$dir/prompt.md" ]] || continue
     name=$(basename "$dir")
     lines=$(wc -l <"$dir/prompt.md" | tr -d ' ')
-    if [[ -s "$dir/results.md" ]]; then results="results written"; else results="results EMPTY"; fi
+    # Three states, not two. A pre-registered results.md is non-empty but its run has NOT happened, so an
+    # -s test alone reports "results written" for an experiment that is actually the one you want to launch —
+    # the exact confusion this column exists to prevent. 004 surfaced it.
+    if [[ ! -s "$dir/results.md" ]]; then
+      results="results EMPTY"
+    elif grep -qi 'Status:.*pre-registered' "$dir/results.md"; then
+      results="PRE-REGISTERED — not yet run"
+    else
+      results="results written"
+    fi
     printf '%s  ·  %s lines  ·  %s\n' "$name" "$lines" "$results"
   done
 }
