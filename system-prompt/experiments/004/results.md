@@ -91,7 +91,7 @@ diffs the launch command, or harness-level logging.
 | Prompt sha256 | `0b17b3279ce8caf9…` |
 | **Canary token** | **`QW-004-8da15a`** — verify with `python3 tools/session-timeline.py --canary QW-004-8da15a <log>` |
 | Baseline | `003/prompt.md`, with the changes in the table above |
-| Launcher | `./command.sh` → `claude-crafted`, experiment `004` — now also passing `--setting-sources project` |
+| Launcher | `./command.sh` → `claude-crafted`, experiment `004` — now also passing `--setting-sources project`, and recording the canary as a fifth column of `launches.tsv` |
 | Harness version | |
 | Model | |
 | Permission mode at start | `plan` (launcher) |

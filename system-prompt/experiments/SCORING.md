@@ -163,9 +163,19 @@ So the pair is the instrument, not either half:
 Only the third is a good run, and the first two are distinguishable only by reading both columns. Any alert
 keyed on friction alone is blind to the failure mode that produced 001.
 
-**Consequence for the watcher.** It currently shouts on friction increase and murmurs on any other change.
-It should also shout on `a/h` crossing a threshold or rising by more than ~25% from the session's own
-baseline. Not implemented; recorded here so the next change to that script knows why.
+**Consequence for the watcher — now implemented.** It previously shouted on friction alone, which made it
+blind to both of the signals that arrive earlier. `tools/watch-session.sh` now alerts on three things, in
+priority order:
+
+1. **A refusal** — a declined menu, denied tool or rejected plan. The earliest warning available.
+2. **Friction** — as before.
+3. **Autonomy** — `a/h` reaching 1.25× the session's *own* first sample, once. Relative rather than absolute,
+   because a/h differs legitimately between tasks and a fixed threshold mislabels one run to suit another.
+
+It also prints a **baseline line on the first sample**, naming friction and refusals and flagging when either
+is already non-zero. Without that, a watcher started mid-session silently hides everything that happened
+before it began — a gap found by testing the alert and getting no output, because the refusal predated the
+watcher and there was no transition to detect.
 
 ## Two channels: what the operator types, and what they click
 

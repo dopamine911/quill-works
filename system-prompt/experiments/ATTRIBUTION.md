@@ -58,7 +58,11 @@ The tool reports a tri-state for this reason and never prints a bare negative.
 - **Opaque on purpose.** No word in the token hints at what is being tested. An agent that reads
   `QW-004-STOP-RULE-TEST` learns the hypothesis and performs compliance — the contamination rule that already
   cost 001 a clean result.
-- **A new token per experiment directory**, recorded in that experiment's `results.md` provenance table.
+- **A new token per experiment directory**, recorded in that experiment's `results.md` provenance table — and
+  recorded automatically at launch: `claude-crafted` greps the token out of the prompt file it is about to
+  pass and writes it as a fifth column of `launches.tsv`, so the recorded token is by construction the one the
+  agent was given and the two cannot drift. It prints the verification command on start, and warns explicitly
+  when a prompt carries **no** canary: *"this run will NOT be attributable."*
 - **Never edit a frozen `prompt.md` to add one.** A new prompt is a new directory. 001, 002 and 003 therefore
   cannot be retrofitted and stay permanently unattributable; the canary starts at 004.
 - **It is still a visible unexplained string.** That is a real if small contamination cost, accepted because

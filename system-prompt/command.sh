@@ -182,8 +182,23 @@ Finish line: $target"
 
   # Provenance for results.md. Session id is not known until after launch, so this records the intent;
   # the log supplies the rest.
-  printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "$experiment" "$mode" "$target" \
+  #
+  # The canary is extracted from the prompt rather than configured separately, so the two cannot drift: the
+  # token recorded here is by construction the token the agent was actually given. Attribution then needs no
+  # cooperation from the agent — see experiments/ATTRIBUTION.md. Empty for 001-003, which predate the scheme
+  # and can never be retrofitted because a frozen prompt is not edited.
+  local canary
+  canary=$(grep -oE 'QW-[0-9]{3}-[0-9a-f]{6}' "$prompt_file" | head -1)
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -Is)" "$experiment" "$mode" "$target" "$canary" \
     >>"$experiment_dir/launches.tsv"
+
+  if [[ -n "$canary" ]]; then
+    printf 'quill: canary %s — after the run: python3 tools/session-timeline.py --canary %s <log>\n' \
+      "$canary" "$canary" >&2
+  else
+    printf 'quill: no canary in %s — this run will NOT be attributable. See experiments/ATTRIBUTION.md\n' \
+      "$prompt_file" >&2
+  fi
 
   # --permission-mode plan is the structural brake: edits are blocked until ExitPlanMode is approved.
   # Deliberately explicit even though settings.json already defaults to plan, so the launcher states its
