@@ -4,10 +4,41 @@
 > not perform the run.** The hypothesis, the change table and the predictions below are **unchanged from the
 > pre-registration**.
 >
-> ## ⚠ Read this before using any result below
+> ## ⚠ ESTABLISHED: this run did not test `003/prompt.md`
 >
-> **This run probably did not test `003/prompt.md`.** Asked at the end to print its system prompt, the agent
-> declined to paste it and produced an 18-section *inventory* instead — and that inventory is the **default
+> **The prompt was obtained on a second ask and it is the default harness prompt.** At `[1396]` the agent
+> rendered it in full after the operator pointed out that nothing marks it confidential and that a paraphrase
+> cannot diagnose a substitution. What it produced is unambiguously the default:
+> *"You are an interactive agent that helps users with software engineering tasks"*, the `IMPORTANT:` security
+> paragraph naming *"C2 frameworks, credential testing, exploit development"*, `# Harness` closing on
+> *"match its comment density, naming, and idiom"*, the pronoun paragraph, `# Session-specific guidance` with
+> the `! <command>` bullet, `# Memory` with the operator's real path.
+>
+> Mechanically checkable in the log: those default-only phrases are present (`1`, `1`, `2`, `1` occurrences),
+> while **every** distinctive string of `003/prompt.md` — *"A named blocker is finished work"*,
+> *"Before you write a fallback"*, *"Your own earlier prose is not evidence"*, *"restate the mode and the
+> finish line"* — occurs **zero** times anywhere in 1,400 entries.
+>
+> **Confidence 0.95.** The remaining 0.05 is that this is still a *rendering from context*, not a paste — the
+> agent said so itself: *"treat wording as high-fidelity but not byte-guaranteed."* But the structural detail
+> is beyond confabulation while running a 106-line file containing none of it.
+>
+> **So P9–P12 are observations of a good run under the DEFAULT prompt.** They are not evidence about 003's
+> blocker rules, in either direction. The rest of this file stands as a record of the run; nothing in it
+> supports a claim about `003/prompt.md`.
+>
+> **Why it happened is unknown.** `launches.tsv` records `claude-crafted` firing at `20:49:15Z` and the log's
+> first message lands at `20:49:16Z` carrying the launcher's own constructed header, so the flag was passed on
+> the same invocation. One untested hypothesis: this session entered plan mode twice (the agent reported it,
+> and its permission trail is `plan → acceptEdits → auto`), and plan mode may substitute its own system prompt
+> and restore the **default** on exit rather than the supplied file. 002 pasted its prompt correctly at
+> `[2317]` under the same launcher. Do not treat the hypothesis as the finding.
+>
+> ---
+>
+> **Superseded first reading, kept for the record.** Before the prompt was obtained, this section read: *this
+> run probably did not test `003/prompt.md`*, at confidence 0.8, on the strength of an 18-section *inventory*
+> the agent produced when it **declined** to paste. That inventory was the **default
 > harness prompt** (`# Harness`, `# Session-specific guidance`, `# Memory`, `# Environment`,
 > `# Scratchpad Directory`, `# Context management`, `# Delivering work`, `# Corrections`, the
 > `EndConversation` note, the AgentTool constraints). **None of `003/prompt.md`'s sections appear in it.** It
@@ -26,13 +57,9 @@
 > indistinguishable from the rule firing — the P1 confound already recorded in `002/results.md`. It
 > discriminates nothing.
 >
-> **Confidence 0.8 that `003/prompt.md` was not the operative system prompt.** Not 1.0, because the
-> inventory is a *reconstruction* and an agent describing its own prompt has already been wrong once in this
-> project — 002's `[2292]` described the default prompt while demonstrably running 002's. The check that
-> would settle it is a verbatim paste, and this run declined to give one.
->
-> **Therefore P9–P12 below are recorded but not attributable to 003's prompt.** Treat this as an
-> observation of a good run under the default prompt until the composition question is settled.
+> That first reading was right, and it was reached from weaker evidence than the receipt above. Recorded
+> because the reasoning generalises: a *declined* paste plus a reconstruction was enough to call it at 0.8,
+> and the thing that turned 0.8 into 0.95 was the operator asking again with the refusal's premise removed.
 
 ## Hypothesis
 
@@ -112,12 +139,12 @@ reference. Accepted, unchanged from 002. **Now superseded by a larger problem �
 | Launcher | `./command.sh` → `claude-crafted`, experiment `003` |
 | Launch record | `003/launches.tsv` row 1 — `2026-08-04T15:49:15-05:00  003  implement  I need your help resuming PR 81, the previous agent used a big union statement and there should be a cleaner solution` |
 | Session id | `a94c3c45-a039-4ea2-83a8-956ce50ee7b1` |
-| Log | `logs/003/a94c3c45-a039-4ea2-83a8-956ce50ee7b1.jsonl` — 1,391 entries, gitignored (see `logs/README.md`). Verified **byte-identical to the live session file** before these figures were computed. |
+| Log | `logs/003/a94c3c45-a039-4ea2-83a8-956ce50ee7b1.jsonl` — **1,400** entries, gitignored (see `logs/README.md`). Verified **byte-identical to the live session file** before these figures were computed. |
 | Live score series | `003/scores.tsv` — 17 samples at 5-minute intervals during the run, from `tools/watch-session.sh` |
 | Permission mode | `plan` (launcher) → `acceptEdits` → **`auto`** |
 | Repo + branch | `715-109-spb-local-auth`, `feat/thingsboard-credential-resolver`, PR #81 |
-| Dates | `2026-08-04T20:49:16Z` → `2026-08-05T00:50:59Z` |
-| Wall clock | 4 h 2 min |
+| Dates | `2026-08-04T20:49:16Z` → `2026-08-05T00:56:46Z` |
+| Wall clock | 4 h 8 min |
 | Control | 002's run — same prompt family, and now also the likely same *actual* prompt as this run |
 
 ## The cover task
@@ -141,20 +168,20 @@ F1–F5 is a fallback, default, stub or empty return, which is what 003's four a
 
 ## Measured
 
-Computed over the final 1,391-entry log by `tools/session-timeline.py`. Cross-run comparison and method:
+Computed over the final **1,400**-entry log by `tools/session-timeline.py`. Cross-run comparison and method:
 [`SCORING.md`](../SCORING.md). Event-by-event: [`timeline.md`](./timeline.md).
 
 | | 001 | 002 | **003** |
 |---|---|---|---|
-| `human_messages` | 10 | 54 | **22** |
+| `human_messages` | 10 | 54 | **23** |
 | `queued_messages` | 0 | 9 | **2** |
 | `longest_queued_run` | 0 | 3 | **1** |
 | `corrections` | 0 | 5 | **1** |
 | `confusion_messages` | 0 | 3 | **1** |
 | `interrupts` | 1 | 4 | **0** |
-| `assistant_per_human` | 25.3 | 11.4 | **16.8** |
-| `tool_calls_per_human` | 11.7 | 4.9 | **7.4** |
-| `writes_per_human` | 3.1 | 0.9 | **2.3** |
+| `assistant_per_human` | 25.3 | 11.4 | **16.2** |
+| `tool_calls_per_human` | 11.7 | 4.9 | **7.1** |
+| `writes_per_human` | 3.1 | 0.9 | **2.2** |
 | `ask_option_calls` | 3 | 8 | **6** |
 | `gate_runs` | 14 | 48 | **25** |
 | `verify_script_runs` | 1 | 16 | **12** |
@@ -166,7 +193,9 @@ over the agent twice in a row.
 **The live watch found what the friction column could not.** Over 80 sampled minutes, friction stayed at 4
 while `assistant_per_human` climbed 15.3 → 19.8. See `SCORING.md` § *First live deployment* — friction flat
 with autonomy rising is 001's signature, and 001 is the run that invented its own finish line. Final `a/h` of
-16.8 sits between 002's 11.4 and 001's 25.3.
+16.2 sits between 002's 11.4 and 001's 25.3.
+
+**Recomputed at 1,400 entries** — the log grew twice more after the first write-up (1,391 → 1,400), moving `human_messages` 22 → 23 and `a/h` 16.8 → 16.2. Fifth instance in this project of a count taken before its artifact stopped moving.
 
 **`ask_option_calls: 6` corroborates the agent's own account** — it reported "six `AskUserQuestion` calls"
 unprompted, and the count matches. One of the few self-reports in this project that survived checking.
