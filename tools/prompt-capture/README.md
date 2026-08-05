@@ -18,6 +18,23 @@ chmod +x capture.sh
 ./capture.sh claude-opus-5        # use the exact id you compare against
 ```
 
+### What entrypoint you get
+
+**As invoked above, `capture.sh` produces `cc_entrypoint=sdk-cli` captures** — all 12 non-empty captures in
+`.local/captures/` are sdk-cli. That entrypoint composes a *different* prompt from interactive `cli`: it opens
+*"You are a Claude agent, built on Anthropic's Claude Agent SDK"* and the section set differs. The interactive
+figures in `system-prompt/harness-prompt-evolution.md`'s headline table came from separate interactive runs and
+cannot be reproduced by this script as written.
+
+**Check before comparing anything:** `grep -ho 'cc_entrypoint=[a-z-]*' captures/*/system-*.txt | sort | uniq -c`.
+Two captures at different entrypoints are not comparable, whatever their byte counts suggest.
+
+### Zero-byte captures are expected, not failures
+
+Every model directory contains one or more empty `system-*.txt`. Their `record-*.json` reads
+`"endpoint": "no-system-field"` with `systemByteLength: 0` — a request that carried no system prompt at all. Do
+not read an empty file as a missing model, and skip them when tabulating (`[ -s "$f" ]`).
+
 Each run writes to `captures/`:
 
 - `system-NNN-<model>.txt` — the raw system prompt as sent. **This is what you diff.**

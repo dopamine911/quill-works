@@ -31,6 +31,18 @@ sleep 1
 ANTHROPIC_BASE_URL="http://localhost:$CAPTURE_PORT" claude -p "reply with the single word: ok" \
   --model "$MODEL" "$@" || true
 
+# ANTHROPIC_BASE_URL="http://localhost:$CAPTURE_PORT" claude -p "reply with the single word: ok"\
+#  --exclude-dynamic-system-prompt-sections 
+#  --verbose
+#  --model "$MODEL" "$@" || true
+# --safe-mode
+# --setting-sources
+# --settings
+
+# --no-session-persistence
+
+
+
 sleep 1
 kill "$PROXY_PID" 2>/dev/null || true
 trap - EXIT
