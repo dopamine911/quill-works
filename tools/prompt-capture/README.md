@@ -1,0 +1,60 @@
+# Mechanical system-prompt capture
+
+Captures the **composed system prompt Claude Code actually sends to the API** — the ground-truth artifact that
+a model's self-rendering cannot be trusted for (quill-works `ATTRIBUTION.md`: agents describe their own prompts
+wrongly). No cooperation from the model, not declinable, byte-exact for the CLI version you run it against.
+
+## How it works
+
+`ANTHROPIC_BASE_URL` points the CLI at a local plain-HTTP proxy. The proxy records the request's `system`
+field, then forwards the request verbatim to `https://api.anthropic.com` (auth headers passed through). The
+client→proxy hop is localhost HTTP, so there is **no TLS interception and no certificate to install**.
+
+## Run it
+
+```bash
+chmod +x capture.sh
+./capture.sh claude-opus-4-8      # this session's model
+./capture.sh claude-opus-5        # use the exact id you compare against
+```
+
+Each run writes to `captures/`:
+
+- `system-NNN-<model>.txt` — the raw system prompt as sent. **This is what you diff.**
+- `record-NNN-<model>.json` — model, byte length, block count, tool names (provenance).
+- `claude-version.txt` — the harness version, half of the attribution.
+
+## Answer the open question — are `# Delivering work` and `# Corrections` in 4.8?
+
+```bash
+grep -n "requested scope is the deliverable\|Reserve blocking questions" captures/system-*claude-opus-4-8.txt
+grep -n "Avoid unnecessary or excessive self-correction"              captures/system-*claude-opus-4-8.txt
+```
+
+A hit = present (settles it against my inferred "not seen"). No hit = confirmed absent from what the CLI sends.
+
+## Diff two models — same CLI version only
+
+```bash
+diff <(sort captures/system-*claude-opus-4-8.txt) <(sort captures/system-*claude-opus-5.txt)   # unordered set diff
+diff captures/system-*claude-opus-4-8.txt captures/system-*claude-opus-5.txt                   # ordered, shows moves
+```
+
+Run both captures at the **same** `claude --version`, or the diff is measuring a harness bump, not the model.
+
+## NOTES / caveats — read if a capture is empty or looks wrong
+
+- **`-p` (headless) may differ from an interactive session.** For confirming presence/absence of a section the
+  base prompt is enough, but for byte-fidelity to *your* interactive runs: start the proxy, then run a NORMAL
+  interactive session with the env var and send one message —
+  `CAPTURE_OUT=./captures node capture-proxy.mjs &` then `ANTHROPIC_BASE_URL=http://localhost:8788 claude`.
+  The proxy captures whatever the CLI sends, in any mode.
+- **`ANTHROPIC_BASE_URL` support is assumed (confidence ~0.8).** If nothing is captured, the CLI may not have
+  routed through the proxy. Confirm the proxy logged a connection; if not, check whether your CLI build honors
+  `ANTHROPIC_BASE_URL`, or fall back to an intercepting proxy (mitmproxy) with its cert trusted.
+- **`count_tokens` fires too.** `/v1/messages/count_tokens` carries the same `system` field and may be captured
+  as its own `NNN`. Same prompt; just pick either. `record-*.json` byte lengths let you tell duplicates apart.
+- **One real request per run.** It hits the API and uses a little quota. The reply ("ok") is discarded.
+- **This proves what the CLI SENDS, which is the whole system prompt** — but it cannot prove the model received
+  nothing else out of band. In practice the request body is the composition; this is the artifact your track's
+  "residual gap" (ATTRIBUTION.md) was asking for.

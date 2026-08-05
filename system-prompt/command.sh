@@ -82,7 +82,7 @@ _quill_experiment_rows() {
 # The active experiment persists between invocations, so it behaves like a setting rather than a question
 # asked on every launch. Precedence: QUILL_EXPERIMENT env var > this file > ask once and record.
 # Machine-local — belongs in .gitignore.
-_quill_state_file() { printf '%s\n' "$QUILL_ROOT/system-prompt/.active-experiment"; }
+_quill_state_file() { printf '%s\n' "$QUILL_ROOT/.local/.active-experiment"; }
 
 # Echoes the active experiment, or nothing. A recorded value whose directory has since gone is ignored
 # rather than trusted, so a rename cannot silently point a run at a prompt that no longer exists.
