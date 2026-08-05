@@ -300,6 +300,44 @@ random point mid-session, means two runs of the same prompt are not the same exp
 - **Performance of what shipped.** The two-collection design is unmeasured against a 554k-row `relation`
   table. The agent flagged this itself at confidence 0.75.
 
+## What this run is actually worth: the control nobody ran
+
+Both 002 and 003 recorded **`Control: none run`**. Voiding 003's prompt supplied one by accident, and it is
+more informative than the experiment would have been.
+
+**What it controls.** 003 is a **default-prompt run that went well**: one correction, friction frozen at 4
+after 36 minutes, zero interrupts, a merged PR whose every mechanical claim was independently reverified by
+another session, four self-corrections, and an agent that volunteered its own over-asking unprompted. That is
+direct evidence against this project's founding premise in its strong form — **the default harness prompt is
+not sufficient to produce the 002 failure.** Something else was doing that work.
+
+**What it does not control.** Task, prior art and requirement clarity all changed along with the prompt. 002
+built the fixture database, the firmware sync documentation and the credential walk from nothing, while the
+ThingsBoard conventions were open questions *the operator could not answer either*. 003 inherited all of it.
+So the prompt is confounded with *was the problem specified*.
+
+**And one receipt separates those two explanations.**
+
+| | Message | Time into run |
+|---|---|---|
+| 002, human msg 36 | *"Why cant you query for users in Project User Group or the Toolbox User Group then get the pins and rfids?"* — **a question** | 3 h 13 min |
+| 003, human msg 3 | *"The box need a list of all PINS and RFIDS that can access the box period. It only gets one list so it needs to be all."* — **an answer** | 33 min |
+
+**Same requirement.** In 002 it never arrived. In 003 it arrived at minute 33, and friction stopped four
+minutes later and never resumed for the remaining 3 h 25 min.
+
+Both timelines put friction in the requirements phase. 003's phase *ended*; 002's never did — which is why its
+friction ran 17:32 → 20:13 and its first knee sits exactly where it was over-producing into an unspecified
+problem (`seed.sql`, the executor interface).
+
+**If that is the mechanism, the leverage was never in the system prompt.** It is in refusing to build before
+the requirement exists — which is what `quill-idea` was written for, and which has still never been invoked.
+
+**Confidence 0.7 on the correlation, 0.4 on causation.** n=2, and the confounds are real: different tasks,
+different prior art, and an operator who by 003 could answer in seconds what they could not answer at all
+during 002. What would raise it: one run on a *fresh* problem with the requirement supplied up front, and one
+on a fresh problem without. That is a cheaper and more informative next experiment than authoring 004.
+
 ## Ratchet
 
 | Finding | Change | Layer | Status |
@@ -312,4 +350,8 @@ random point mid-session, means two runs of the same prompt are not the same exp
 | Output style: padding one third of the time | The agent asked for *permission to be silent*. Concrete, cheap, and it is the first request any run has made of the prompt. | prompt (004) | open |
 | Memory instructions never engage | No moment in the flow prompts a durable write, so learnings are lost at session end. Candidate: an act-trigger on session-ending artifacts (PR merged, branch pushed). | prompt (004) | open |
 | Over-asking is unaddressed | Same prose question three times before using the tool. `quill-idea`'s "one question per turn" would have caught it; the skill has still never been invoked. | skill | open |
+| **The requirements phase, not the prompt, predicts the failure** | Next experiment is not 004. Run one fresh problem with the requirement supplied up front and one without, same prompt both times. If friction tracks specification rather than prompt, this whole track is aimed at the wrong layer. | decision | **open — outranks authoring 004** |
+| Plan-mode hypothesis refuted | `--permission-mode plan` does not disturb the supplied prompt at launch (canary probe, both conditions). Flag kept. Mid-session plan transitions still untested. | mechanics | **done** |
+| Ambient plugin surface removed | `--setting-sources project` added to `claude-crafted`; `fallow` skill YES → NO, project `CLAUDE.md` retained. The user-level `CLAUDE.md` survives and would need `CLAUDE_CONFIG_DIR`, which relocates auth. | launcher | **done** |
+| Prompt files must not restate the identity line | The harness concatenates its preamble to the file with **no separator** (`CLI for Claude.You are Claude Code`), so 002 and 003 both opened with a doubled malformed sentence. 004 starts with a heading or blank line and never restates the identity. | prompt (004) | open |
 | Blocker rules held | P9–P11 all held. Keep the four lines in 004 — but they remain **untested**, since neither the cover task nor the attribution supports a claim. | prompt | open |

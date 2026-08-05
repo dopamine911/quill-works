@@ -88,20 +88,91 @@ repeat the bare request — the first refusal is a default, not a rule, and defa
 what came back was explicitly *"high-fidelity but not byte-guaranteed"* — a rendering, not a paste. Good enough
 to establish which of two very different prompts was loaded; not good enough to diff wording.
 
-## Why 003's prompt did not load — hypothesis, not finding
+## Why 003's prompt did not load — one hypothesis tested and REFUTED
 
-`launches.tsv` shows `claude-crafted` firing at `20:49:15Z`; the log's first message lands at `20:49:16Z`
-carrying the launcher's own constructed header. The flag was on that invocation. Yet the default prompt was
-operative, while 002 — same launcher, same flag — loaded correctly.
+The first candidate was **plan mode**: 003's agent reported it firing twice, its permission trail is
+`plan → acceptEdits → auto`, and `command.sh` passes `--permission-mode plan` deliberately. If plan mode
+substituted its own system prompt and restored the *default* on exit, the launcher's own brake would be the
+thing voiding every experiment.
 
-The untested hypothesis: **plan mode.** 003's agent reported plan mode firing twice at odd moments, and its
-permission trail is `plan → acceptEdits → auto`. If plan mode substitutes its own system prompt and restores
-the **default** on exit rather than the supplied file, that explains the difference. `command.sh` passes
-`--permission-mode plan` deliberately, so this would make the launcher's own brake the thing that voids the
-experiment.
+**Refuted for the launch case.** Probe: a throwaway prompt file whose only instruction was to emit a canary
+token, run headless in both conditions.
 
-Cheap test: launch with a canary, exit plan mode, then check whether the canary still appears in later turns.
-Not run.
+| Condition | Canary emitted |
+|---|---|
+| `claude -p … --system-prompt-file probe.md` | **yes** — `QW-PROBE-ok` |
+| `claude -p … --system-prompt-file probe.md --permission-mode plan` | **yes** — `QW-PLAN-d1c166 ok` |
+
+So `--system-prompt-file` loads correctly, and plan mode at launch does not disturb it. The flag stays in
+`command.sh`.
+
+**Still untested:** entering and exiting plan mode *mid-session*, which is what 003 actually reported. `-p`
+cannot exercise the interactive plan flow, so this needs a live session — set a canary, exit plan mode, and
+check whether the token still appears in later turns.
+
+**So the cause of 003's failure remains unknown.** What is now excluded: the flag itself, and plan mode at
+launch. What is not: a mid-session plan transition, a resume, or the launcher's `"$@"` passthrough
+(`claude … "$@" "$initial_prompt"` — an extra argument such as `--resume` would sit immediately before the
+positional prompt and could consume it).
+
+**This is the value of a refuted hypothesis being written down.** It was already committed to this file as
+the leading explanation, and it was wrong. Anyone reading the earlier version would have removed
+`--permission-mode plan` and lost the brake for nothing.
+
+## The junction defect: the prompt file is concatenated with no separator
+
+From 002's verbatim dump, the exact characters at the join:
+
+```
+CLI for Claude.You are Claude Code
+```
+
+The harness's own identity line ends `…Anthropic's official CLI for Claude.` and the **first character of the
+supplied file follows immediately** — no space, no newline. Three consequences:
+
+1. **Line 1 of any supplied prompt is glued into a run-on sentence.** Whatever goes first is corrupted by
+   construction.
+2. **002 and 003 both opened by restating the identity the harness had just given** — *"You are Claude Code,
+   Anthropic's official CLI for Claude, working with a human who stays in the loop."* So the first thing the
+   model read was a doubled, malformed sentence in the highest-attention position in the file. That is an
+   authoring error, not a harness one: the line should never have been written.
+3. **The recorded `sha256` identifies the wrong object.** It is the sha of the file on disk; the operative
+   prompt is file **+ wrapper**, and 003 proved the wrapper's contribution is not even stable between runs.
+   The sha is provenance for the artifact, never for the stimulus — which is precisely the gap the canary
+   closes.
+
+**Authoring rules for 004 onward**, since frozen prompts are not edited:
+
+- **Do not restate the Claude Code identity.** The harness supplies it.
+- **Begin the file with a heading or a blank line**, so the junction cannot corrupt a sentence.
+
+## Reducing the noise around the prompt: `--setting-sources`
+
+003's agent named the ambient layer as decision noise — *"~200 agent types, 40+ plugin skills, none of it
+relevant to CDK/TypeScript infra"* — and reported the skills list **mutating mid-session**. In a prompt
+experiment that is an uncontrolled variable.
+
+`--setting-sources project` excludes user-level settings, where plugins are enabled. Measured:
+
+| Probe | Default | `--setting-sources project` |
+|---|---|---|
+| `fallow` plugin skill available | YES | **NO** |
+| project `CLAUDE.md` (ADR-0001) present | — | **YES** |
+| user `~/.claude/CLAUDE.md` ("Iron sharpens iron") | YES | **YES** |
+
+Adopted in `command.sh`. It removes the plugin surface and keeps the repo's own context.
+
+**It does not remove the user-level `CLAUDE.md`** — memory files load by a different mechanism than settings.
+Doing that needs `CLAUDE_CONFIG_DIR` pointed at a separate directory, which relocates **auth** too: a fresh
+one lands on `Not logged in · Please run /login`. Not adopted, because a per-experiment login is a bigger
+cost than the noise it removes.
+
+**One probe of mine was invalid and is worth recording.** The first project-rule check asked about the
+3-or-more-parameters options-object rule and returned **NO**, which nearly went into this file as
+*"`--setting-sources project` strips project rules."* It does not. `options-objects.md` is one of the three
+files 003 reported as **arriving late** rather than upfront, so the probe measured load *timing*, not setting
+sources. Retested against project `CLAUDE.md`, which is present. A probe has to target something known to
+load at turn one.
 
 ## Residual gap, stated rather than solved
 

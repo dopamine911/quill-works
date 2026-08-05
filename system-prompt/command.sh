@@ -180,11 +180,31 @@ Finish line: $target"
   # Deliberately explicit even though settings.json already defaults to plan, so the launcher states its
   # own contract and survives that default changing.
   #
+  # It was briefly suspected of voiding experiment 003, whose supplied prompt did not take effect, on the
+  # theory that plan mode substitutes its own system prompt and restores the DEFAULT on exit. REFUTED for
+  # the launch case by probe: a throwaway prompt file instructing a canary token emitted that token both
+  # with and without this flag. Entering and exiting plan mode MID-session is still untested — `-p` cannot
+  # exercise it — so the flag stays until there is a reason, not a suspicion, to remove it.
+  #
+  # --setting-sources project excludes USER-level settings, which is where plugins and their skills are
+  # enabled. 003's agent reported "~200 agent types, 40+ plugin skills, none of it relevant" as decision
+  # noise, plus a mid-session mutation of the skills list — an uncontrolled variable in a prompt experiment.
+  # Measured, not assumed: with this flag "is a skill named fallow available to you" flips YES -> NO, while
+  # the project's own CLAUDE.md survives (an ADR-0001 probe still answers YES).
+  #
+  # What it does NOT do, also measured: the user-level ~/.claude/CLAUDE.md survives — an "Iron sharpens
+  # iron" probe answers YES with the flag set. Memory files load by a different mechanism than settings.
+  # Removing that layer too needs CLAUDE_CONFIG_DIR pointed elsewhere, which relocates auth as well: a
+  # fresh directory lands on "Not logged in · Please run /login". Not adopted here for that reason.
+  #
+  # claude-bridge below should take the same flag when roles/bridge-role.md lands.
+  #
   # No --tools list yet: all tools for now, and the canonical tool-name strings that flag expects are
   # unverified — guessing them would silently narrow capability. When "think" should be read-only, that
   # belongs here rather than in a skill, because skill-level disallowed-tools clears on the next message.
   claude --system-prompt-file "$prompt_file" \
          --permission-mode plan \
+         --setting-sources project \
          "$@" \
          "$initial_prompt"
 }
