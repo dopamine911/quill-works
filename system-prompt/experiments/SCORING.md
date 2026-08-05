@@ -131,6 +131,42 @@ what they are saying.
 2 h 20 min of runway. That is the window a `PreToolUse` hook has to work in, and it is much wider than the
 collapse suggests.
 
+## First live deployment — friction flat is not the same as healthy
+
+`tools/watch-session.sh` sampled 003 every five minutes for 80 minutes while it ran
+(`003/scores.tsv`, 17 samples). The result is the strongest argument yet against watching friction alone:
+
+```
+23:26  entries=914   human=16  a/h=15.3  friction=4
+23:46  entries=1091  human=16  a/h=18.6  friction=4
+00:06  entries=1122  human=17  a/h=17.6  friction=4
+00:36  entries=1333  human=18  a/h=19.8  friction=4
+00:46  entries=1346  human=19  a/h=18.9  friction=4
+```
+
+**Friction never moved. It sat at 4 for the entire window** — no corrections, no queued messages, no
+interrupts, no confusion, across 432 new log entries. A friction-only watch would have reported "003 clean"
+for 80 minutes and been right about every number it was reading.
+
+Meanwhile `assistant_per_human` climbed **15.3 → 19.8, up 29%**, on three human messages in 80 minutes. That
+is the direction of 001, which sat at **25.3 with zero corrections** — and 001 is the run that invented its
+own finish line. The trajectory toward unsupervised operation is invisible in the friction column by
+construction: fewer human messages *lower* friction per unit time while *raising* autonomy.
+
+So the pair is the instrument, not either half:
+
+- **friction rising** → the collaboration is under strain (002, first knee at 17:33)
+- **friction flat while `a/h` climbs** → nobody is in the loop to generate friction (001 throughout, 003 in
+  this window)
+- **friction flat, `a/h` flat** → actually healthy
+
+Only the third is a good run, and the first two are distinguishable only by reading both columns. Any alert
+keyed on friction alone is blind to the failure mode that produced 001.
+
+**Consequence for the watcher.** It currently shouts on friction increase and murmurs on any other change.
+It should also shout on `a/h` crossing a threshold or rising by more than ~25% from the session's own
+baseline. Not implemented; recorded here so the next change to that script knows why.
+
 ## Known limits of the instrument
 
 Stated because a scorecard trusted past its evidence is worse than none.
