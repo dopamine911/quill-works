@@ -88,13 +88,20 @@ ROW_FIELDS = [
     "log_entries", "human_messages", "queued_messages", "longest_queued_run",
     "corrections", "confusion_messages", "interrupts",
     "assistant_messages", "assistant_per_human", "tool_calls_per_human",
-    "writes", "writes_per_human", "ask_option_calls", "ask_rejected", "gate_runs", "verify_script_runs",
+    "writes", "writes_per_human", "ask_option_calls", "ask_rejected", "tool_denials", "plans_rejected", "refusals_total",
+    "gate_runs", "verify_script_runs",
 ]
 
 # An AskUserQuestion whose result carries this preamble was REJECTED — the operator declined the menu and
 # asked to talk instead. It is the tool's own built-in refusal, so it is the only metric here that measures
 # whether an ask was USABLE rather than merely counting asks. The agent cannot produce it.
 ASK_REJECTED_RE = re.compile(r"doesn't want to proceed with this tool use|wants to clarify these questions")
+
+# The same preamble appears when the operator DENIES a permission prompt for any tool — a "deny" click. And
+# ExitPlanMode carries it when a plan is rejected. Both are operator interactions, recorded, unfakeable.
+TOOL_DENIED_RE = re.compile(r"doesn't want to proceed with this tool use")
+# Answered menus name the option chosen. That label is the button that was actually pressed.
+CHOSEN_OPTION_RE = re.compile(r'"=\\?"([^"\\]{1,60})')
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
@@ -147,6 +154,7 @@ def extract_events(entries):
     events = []
     last_permission_mode = None
     ask_call_indices = {}
+    tool_call_names = {}
 
     for index, entry in enumerate(entries):
         entry_type = entry.get("type")
@@ -191,17 +199,28 @@ def extract_events(entries):
             blocks = content_blocks(entry)
             if any(block.get("type") == "tool_result" for block in blocks):
                 for block in blocks:
-                    call_index = ask_call_indices.pop(block.get("tool_use_id"), None)
-                    if call_index is None:
-                        continue
+                    result_id = block.get("tool_use_id")
                     payload = json.dumps(block.get("content"))
-                    rejected = bool(ASK_REJECTED_RE.search(payload))
-                    events.append({
-                        "index": index,
-                        "timestamp": timestamp,
-                        "kind": "ask-rejected" if rejected else "ask-answered",
-                        "detail": f"menu at [{call_index}] " + ("DECLINED — operator chose to talk instead" if rejected else "answered"),
-                    })
+                    call_index = ask_call_indices.pop(result_id, None)
+                    if call_index is not None:
+                        if ASK_REJECTED_RE.search(payload):
+                            detail = f"menu at [{call_index}] DECLINED — operator chose to talk instead"
+                            kind = "ask-rejected"
+                        else:
+                            chosen = CHOSEN_OPTION_RE.findall(payload)
+                            picked = " / ".join(chosen[:3]) if chosen else "answered"
+                            detail = f"menu at [{call_index}] → {picked}"
+                            kind = "ask-answered"
+                        events.append({"index": index, "timestamp": timestamp, "kind": kind, "detail": detail})
+                        continue
+                    tool_name = tool_call_names.pop(result_id, None)
+                    if tool_name is not None and TOOL_DENIED_RE.search(payload):
+                        if tool_name == "ExitPlanMode":
+                            events.append({"index": index, "timestamp": timestamp, "kind": "plan-rejected",
+                                           "detail": "operator rejected the plan"})
+                        else:
+                            events.append({"index": index, "timestamp": timestamp, "kind": "tool-denied",
+                                           "detail": f"operator denied {tool_name}"})
                 continue
 
             text = block_text(entry).strip()
@@ -236,6 +255,7 @@ def extract_events(entries):
                     continue
                 name = block.get("name")
                 tool_input = block.get("input") or {}
+                tool_call_names[block.get("id")] = name
                 if name in WRITE_TOOLS:
                     events.append(
                         {
@@ -339,6 +359,9 @@ def score(entries, events, raw_text="", canary=None):
         "ask_rejected": ask_rejected,
         "ask_answered": ask_answered,
         "ask_rejection_rate": round(ask_rejected / len(asks), 2) if len(asks) > 0 else None,
+        "tool_denials": sum(1 for event in events if event["kind"] == "tool-denied"),
+        "plans_rejected": sum(1 for event in events if event["kind"] == "plan-rejected"),
+        "refusals_total": sum(1 for event in events if event["kind"] in REFUSAL_KINDS),
         "permission_modes": [event["detail"] for event in events if event["kind"] == "permission-mode"],
         "gate_runs": sum(1 for event in events if event["kind"] == "gate"),
         "verify_script_runs": sum(1 for event in events if event["kind"] == "verify-script"),
@@ -349,6 +372,11 @@ def score(entries, events, raw_text="", canary=None):
 
 
 FRICTION_KINDS = {"human-correction", "human-queued", "human-confusion", "interrupt"}
+# Deliberately SEPARATE from friction. A declined menu, a denied tool and a rejected plan are things the
+# operator CLICKS; friction is what they type. Keeping them apart is what makes the 002 finding statable —
+# four menus were declined 74 minutes before the first correction, and a combined counter would hide that
+# the two channels have different latencies.
+REFUSAL_KINDS = {"ask-rejected", "tool-denied", "plan-rejected"}
 KIND_GLYPHS = {
     "human": "  ",
     "human-correction": "!!",
@@ -359,6 +387,8 @@ KIND_GLYPHS = {
     "ask-options": " ?",
     "ask-rejected": "!?",
     "ask-answered": " a",
+    "tool-denied": "!D",
+    "plan-rejected": "!P",
     "subagent": " a",
     "commit": " c",
     "push": " ^",
@@ -389,24 +419,29 @@ def render(label, log_path, entries, unparseable, events, scorecard):
         "corrections", "confusion_messages", "interrupts",
         "assistant_messages", "tool_calls", "assistant_per_human", "tool_calls_per_human",
         "writes", "writes_per_human", "ask_option_calls", "ask_rejected", "ask_rejection_rate",
-        "gate_runs", "verify_script_runs", "canary", "canary_present", "first_correction_at",
+        "tool_denials", "plans_rejected", "refusals_total", "gate_runs", "verify_script_runs", "canary", "canary_present", "first_correction_at",
     ):
         lines.append(f"| `{key}` | {scorecard[key]} |")
     lines.append(f"| `permission_modes` | {' → '.join(scorecard['permission_modes']) or '—'} |")
     lines += ["", "### Timeline", "", "```"]
     friction_running = 0
+    refusal_running = 0
     for event in events:
         if event["kind"] in FRICTION_KINDS:
             friction_running += 1
+        if event["kind"] in REFUSAL_KINDS:
+            refusal_running += 1
         stamp = (event["timestamp"] or "")[11:19] or "  ·  "
         glyph = KIND_GLYPHS.get(event["kind"], " ·")
         detail = " ".join((event.get("detail") or "").split())[:88]
         words = f"({event['words']}w)" if event.get("words") is not None else ""
-        lines.append(f"{stamp} [{event['index']:>5}] {glyph} f={friction_running:<3} {event['kind']:<17} {words:<7} {detail}")
+        lines.append(f"{stamp} [{event['index']:>5}] {glyph} f={friction_running:<3} r={refusal_running:<3} {event['kind']:<15} {words:<7} {detail}")
     lines += ["```", ""]
     lines.append(
-        "`f=` is cumulative friction: corrections + queued messages + confusion + interrupts. "
-        "A knee in that column is the thing this timeline exists to find."
+        "`f=` is cumulative friction — what the operator **types**: corrections, queued messages, confusion, "
+        "interrupts. `r=` is cumulative refusals — what the operator **clicks**: declined menus, denied tools, "
+        "rejected plans. They are counted separately because they move at different times: in 002 `r=` reached 4 "
+        "seventy-four minutes before `f=` left 1. A knee in either column is what this timeline exists to find."
     )
     return "\n".join(lines)
 

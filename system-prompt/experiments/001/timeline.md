@@ -30,6 +30,9 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 | `ask_option_calls` | 3 |
 | `ask_rejected` | 2 |
 | `ask_rejection_rate` | 0.67 |
+| `tool_denials` | 0 |
+| `plans_rejected` | 1 |
+| `refusals_total` | 3 |
 | `gate_runs` | 14 |
 | `verify_script_runs` | 1 |
 | `canary` | None |
@@ -40,84 +43,85 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 ### Timeline
 
 ```
-  ·   [    2]  P f=0   permission-mode           plan
-00:34:22 [    6]    f=0   human             (3w)    please see issue
-00:34:27 [   17]    f=0   human             (4w)    please see issue 70
-00:35:02 [   46]  a f=0   subagent                  Agent spawned
-00:35:13 [   47]  a f=0   subagent                  Agent spawned
-00:58:42 [  104]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-00:58:59 [  115]  ? f=0   ask-options               2 question(s), options: [3,3]
-00:59:21 [  117] !? f=0   ask-rejected              menu at [115] DECLINED — operator chose to talk instead
-00:59:50 [  122]    f=0   human             (7w)    I can make db queries for you
-01:02:27 [  154]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:02:54 [  168]  ? f=0   ask-options               2 question(s), options: [3,3]
-01:04:45 [  170] !? f=0   ask-rejected              menu at [168] DECLINED — operator chose to talk instead
-01:04:56 [  177]    f=0   human             (1w)    /home/daniel/data
-01:07:28 [  201]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:08:32 [  238]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:08:38 [  246]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:08:49 [  251]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:08:56 [  255]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:09:08 [  259]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:09:37 [  265]  ? f=0   ask-options               1 question(s), options: [3]
-01:10:45 [  267]  a f=0   ask-answered              menu at [265] answered
-01:10:50 [  273] XX f=1   interrupt                 user interrupted
-01:10:56 [  274]    f=1   human             (1w)    added
-01:12:07 [  293]  w f=1   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-01:13:59 [  306]    f=1   human             (7w)    Thank you for stating that, data updated
-01:16:17 [  317]  w f=1   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
-  ·   [  343]  P f=1   permission-mode           default
-01:22:34 [  353]    f=1   human             (4w)    please implment the plan
-  ·   [  369]  P f=1   permission-mode           acceptEdits
-01:23:11 [  372]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:23:18 [  377]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:23:26 [  382]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:23:39 [  387]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:23:54 [  397]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:24:00 [  401]  g f=1   gate                      npx tsc --noEmit 2>&1 | head -20; echo "--- tsc exit: $? ---"; npx vitest run test/resol
-01:24:46 [  407]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
-01:24:57 [  412]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
-01:25:23 [  421]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
-01:26:06 [  437]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
-01:26:10 [  443]  v f=1   verify-script             cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-01:51:11 [  474]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:51:18 [  482]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-01:52:51 [  489]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
-01:52:56 [  499]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-01:53:16 [  505]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-01:53:42 [  517]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
-01:53:50 [  526]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
-01:56:04 [  558]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
-01:57:34 [  583]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/CLAUDE.md
-01:57:38 [  589]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-01:59:47 [  626]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
-01:59:51 [  630]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-02:06:03 [  638]    f=1   human             (3w)    create a pr
-02:07:28 [  652]  b f=1   branch                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-02:07:53 [  656]  c f=1   commit                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-02:08:45 [  662]  ^ f=1   push                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-02:09:27 [  666] PR f=1   pr-create                 cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-02:25:05 [  685]    f=1   human             (3w)    please see reviews
-  ·   [  695]  P f=1   permission-mode           auto
-02:26:32 [  715]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
-02:26:49 [  725]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
-02:27:02 [  730]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:41:34 [  741]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:41:45 [  746]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:42:25 [  767]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:43:23 [  777]  c f=1   commit                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:43:58 [  786] pr f=1   pr-edit                   cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:44:33 [  792] pr f=1   pr-edit                   cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:56:13 [  801]    f=1   human             (4w)    please see the reviews
-12:57:16 [  820]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
-12:57:27 [  829]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
-12:57:37 [  835]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:57:56 [  842]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:58:07 [  853]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:58:45 [  868]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
-12:58:50 [  877]  g f=1   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-12:59:30 [  881]  ^ f=1   push                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
-13:00:13 [  887] pr f=1   pr-edit                   cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+  ·   [    2]  P f=0   r=0   permission-mode         plan
+00:34:22 [    6]    f=0   r=0   human           (3w)    please see issue
+00:34:27 [   17]    f=0   r=0   human           (4w)    please see issue 70
+00:35:02 [   46]  a f=0   r=0   subagent                Agent spawned
+00:35:13 [   47]  a f=0   r=0   subagent                Agent spawned
+00:58:42 [  104]  w f=0   r=0   write                   Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+00:58:59 [  115]  ? f=0   r=0   ask-options             2 question(s), options: [3,3]
+00:59:21 [  117] !? f=0   r=1   ask-rejected            menu at [115] DECLINED — operator chose to talk instead
+00:59:50 [  122]    f=0   r=1   human           (7w)    I can make db queries for you
+01:02:27 [  154]  w f=0   r=1   write                   Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:02:54 [  168]  ? f=0   r=1   ask-options             2 question(s), options: [3,3]
+01:04:45 [  170] !? f=0   r=2   ask-rejected            menu at [168] DECLINED — operator chose to talk instead
+01:04:56 [  177]    f=0   r=2   human           (1w)    /home/daniel/data
+01:07:28 [  201]  w f=0   r=2   write                   Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:08:32 [  238]  w f=0   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:08:38 [  246]  w f=0   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:08:49 [  251]  w f=0   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:08:56 [  255]  w f=0   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:09:08 [  259]  w f=0   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:09:37 [  265]  ? f=0   r=2   ask-options             1 question(s), options: [3]
+01:10:45 [  267]  a f=0   r=2   ask-answered            menu at [265] → Run Q3 + Q4 (Recommended)
+01:10:50 [  273] XX f=1   r=2   interrupt               user interrupted
+01:10:56 [  274]    f=1   r=2   human           (1w)    added
+01:12:07 [  293]  w f=1   r=2   write                   Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:13:59 [  306]    f=1   r=2   human           (7w)    Thank you for stating that, data updated
+01:16:17 [  317]  w f=1   r=2   write                   Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
+01:16:59 [  336] !P f=1   r=3   plan-rejected           operator rejected the plan
+  ·   [  343]  P f=1   r=3   permission-mode         default
+01:22:34 [  353]    f=1   r=3   human           (4w)    please implment the plan
+  ·   [  369]  P f=1   r=3   permission-mode         acceptEdits
+01:23:11 [  372]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:23:18 [  377]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:23:26 [  382]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:23:39 [  387]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:23:54 [  397]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:24:00 [  401]  g f=1   r=3   gate                    npx tsc --noEmit 2>&1 | head -20; echo "--- tsc exit: $? ---"; npx vitest run test/resol
+01:24:46 [  407]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
+01:24:57 [  412]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
+01:25:23 [  421]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
+01:26:06 [  437]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
+01:26:10 [  443]  v f=1   r=3   verify-script           cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+01:51:11 [  474]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:51:18 [  482]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+01:52:51 [  489]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
+01:52:56 [  499]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+01:53:16 [  505]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+01:53:42 [  517]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
+01:53:50 [  526]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
+01:56:04 [  558]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/thingsboard-data-model.m
+01:57:34 [  583]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/CLAUDE.md
+01:57:38 [  589]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+01:59:47 [  626]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/resolver-fixture/thingsbo
+01:59:51 [  630]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+02:06:03 [  638]    f=1   r=3   human           (3w)    create a pr
+02:07:28 [  652]  b f=1   r=3   branch                  cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+02:07:53 [  656]  c f=1   r=3   commit                  cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+02:08:45 [  662]  ^ f=1   r=3   push                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+02:09:27 [  666] PR f=1   r=3   pr-create               cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+02:25:05 [  685]    f=1   r=3   human           (3w)    please see reviews
+  ·   [  695]  P f=1   r=3   permission-mode         auto
+02:26:32 [  715]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
+02:26:49 [  725]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/fixtures/thingsboard/producti
+02:27:02 [  730]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:41:34 [  741]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:41:45 [  746]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:42:25 [  767]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:43:23 [  777]  c f=1   r=3   commit                  cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:43:58 [  786] pr f=1   r=3   pr-edit                 cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:44:33 [  792] pr f=1   r=3   pr-edit                 cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:56:13 [  801]    f=1   r=3   human           (4w)    please see the reviews
+12:57:16 [  820]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
+12:57:27 [  829]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
+12:57:37 [  835]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:57:56 [  842]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:58:07 [  853]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:58:45 [  868]  w f=1   r=3   write                   Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/test/resolver-fixture/thingsb
+12:58:50 [  877]  g f=1   r=3   gate                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+12:59:30 [  881]  ^ f=1   r=3   push                    cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
+13:00:13 [  887] pr f=1   r=3   pr-edit                 cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
 ```
 
-`f=` is cumulative friction: corrections + queued messages + confusion + interrupts. A knee in that column is the thing this timeline exists to find.
+`f=` is cumulative friction — what the operator **types**: corrections, queued messages, confusion, interrupts. `r=` is cumulative refusals — what the operator **clicks**: declined menus, denied tools, rejected plans. They are counted separately because they move at different times: in 002 `r=` reached 4 seventy-four minutes before `f=` left 1. A knee in either column is what this timeline exists to find.

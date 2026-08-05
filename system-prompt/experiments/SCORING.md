@@ -167,6 +167,43 @@ keyed on friction alone is blind to the failure mode that produced 001.
 It should also shout on `a/h` crossing a threshold or rising by more than ~25% from the session's own
 baseline. Not implemented; recorded here so the next change to that script knows why.
 
+## Two channels: what the operator types, and what they click
+
+The timeline carries two counters, deliberately separate.
+
+- **`f=` friction** — what the operator **types**: corrections, queued messages, confusion, interrupts.
+- **`r=` refusals** — what the operator **clicks**: a declined `AskUserQuestion` menu, a denied tool
+  permission, a rejected `ExitPlanMode`.
+
+They are not summed, because they move at different times and merging them would hide exactly that:
+
+| | 001 | 002 | 003 |
+|---|---|---|---|
+| friction total | 1 | 21 | 4 |
+| **refusals total** | **3** | **9** | **1** |
+| declined menus | 2 | 7 | 1 |
+| tool denials | 0 | 2 | 0 |
+| plans rejected | **1** | 0 | 0 |
+
+### This resolves the 001 ambiguity, and corrects what this file said about it
+
+This file previously argued that `corrections: 0` is ambiguous — either a run went well or nobody was in the
+loop — and that supervision density (`assistant_per_human`) was needed to tell them apart. **The refusal
+channel answers it directly, and the earlier reading was too strong.**
+
+001 has friction of 1 and **three refusals**: two declined menus and, at `[336]`, `plan-rejected — operator
+rejected the plan`. In a session with ten human messages, the operator read a plan and said no, and refused
+two menus. That is dense oversight, not absent oversight. It was simply expressed by **clicking**, and the
+friction column cannot see clicks.
+
+So the corrected reading: 001's operator was verbally sparse and behaviourally engaged. `assistant_per_human`
+of 25.3 still says the agent ran long between messages, and that remains worth watching — but "nobody was
+watching" was wrong, and the refusal count is the receipt.
+
+**And in 002 the refusal channel opens the run.** The first signal of that entire session is at 16:10:11:
+`tool-denied — operator denied Bash`, one second *before* the interrupt. Ten minutes in, the operator stopped
+it reaching into other repositories. `r=` then climbs 1 → 2 → 3 while `f=` sits at 1.
+
 ## The best metric found so far: a declined menu
 
 `AskUserQuestion` results carry the operator's verdict on the *ask itself*. A rejected menu reads:
@@ -216,6 +253,10 @@ interrupt.
 That reorders the whole apparatus. `SCORING.md` previously said 002's runway for an intervention was the
 2 h 20 min between the first knee and the collapse. It was longer: **the run was already telling the agent its
 questions were wrong before 16:20.** Four times, in the tool's own words, and it kept asking.
+
+**Answered menus now record which button was pressed** — `menu at [265] → Run Q3 + Q4 (Recommended)`. The
+option label is the actual interaction, and it is the only place a run records what the operator *chose*
+rather than what they refused.
 
 **A caveat that matters:** rejection is not always the agent's fault. An operator may decline a well-formed
 menu because they have information the agent could not have. Read the timeline event, not just the rate. But a
