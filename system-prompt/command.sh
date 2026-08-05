@@ -221,7 +221,7 @@ Finish line: $target"
   # Removing that layer too needs CLAUDE_CONFIG_DIR pointed elsewhere, which relocates auth as well: a
   # fresh directory lands on "Not logged in · Please run /login". Not adopted here for that reason.
   #
-  # claude-bridge below should take the same flag when roles/bridge-role.md lands.
+  # The role sessions below take the same flag.
   #
   # No --tools list yet: all tools for now, and the canonical tool-name strings that flag expects are
   # unverified — guessing them would silently narrow capability. When "think" should be read-only, that
@@ -233,62 +233,101 @@ Finish line: $target"
          "$initial_prompt"
 }
 
-# Bridge session: same prompt, different role layer. bridge-role.md does not exist yet.
-claude-bridge() {
-  local experiment experiment_dir bridge_file
-  experiment=$(_quill_resolve_experiment) || return 1
-  experiment_dir="$QUILL_ROOT/system-prompt/experiments/$experiment"
-  bridge_file="$QUILL_ROOT/system-prompt/roles/bridge-role.md"
+# ── role sessions ────────────────────────────────────────────────────────────────────────────────────
+# THE DIFFERENCE BETWEEN A RUN AND A ROLE SESSION
+# claude-crafted above starts a MEASURED run: an experiment prompt replaces the system prompt, and the run's
+# log is scored against that experiment's predictions. A role session is not measured. It does work ON the
+# corpus rather than producing an entry in it.
+#
+# So a role does NOT load an experiment prompt. Layering a role onto a frozen experiment prompt would change
+# the independent variable that experiment's predictions were written against, and the resulting session would
+# be neither a clean run nor a clean role session. Roles append to the DEFAULT prompt instead.
+#
+# WHY --append-system-prompt-file RATHER THAN cat
+# An earlier version composed with `cat` because whether --append-system-prompt works alongside a REPLACED
+# system prompt was unverified. It is verified now: a probe giving the base file and the append each their own
+# distinctive token emitted both. Appending keeps the two files separate, so each keeps its own checksum and a
+# reader can diff either one. Concatenation fuses them into a string that describes neither.
+_quill_role_session() {
+  local role_name role_file
+  role_name="$1"; shift
+  role_file="$QUILL_ROOT/system-prompt/roles/${role_name}-role.md"
 
-  if [[ ! -r "$bridge_file" ]]; then
-    printf 'quill: %s does not exist yet — see IDEAS.md entry 2.\n' "$bridge_file" >&2
+  if [[ ! -r "$role_file" ]]; then
+    printf 'quill: %s does not exist yet.\n' "$role_file" >&2
     return 1
   fi
 
-  # Composed with cat rather than --append-system-prompt: that flag documents itself as appending to the
-  # DEFAULT prompt, and whether it composes with a replacement is unverified. Concatenation has no
-  # ambiguity.
-  claude --system-prompt "$(cat "$experiment_dir/prompt.md" "$bridge_file")" \
+  printf 'quill: %s role · %s lines · not a measured run\n' \
+    "$role_name" "$(wc -l <"$role_file" | tr -d ' ')" >&2
+
+  # --permission-mode plan is doing real work here, not ceremony. Both roles forbid acting before being
+  # asked; plan mode is the structural version of that rule, since edits stay blocked until approved.
+  claude --append-system-prompt-file "$role_file" \
          --permission-mode plan \
+         --setting-sources project \
          "$@"
 }
+
+# Operator session: curating the corpus — writing up runs, building tooling, correcting the record.
+claude-operator() { _quill_role_session operator "$@"; }
+
+# Bridge session: reviewing work someone else did and holding the finish line.
+claude-bridge() { _quill_role_session bridge "$@"; }
+
+# Superseded bridge launcher, kept for one release so the behaviour change is visible rather than silent:
+# it loaded an experiment prompt and fused it with the role via cat. See the comment above for why both
+# are wrong.
 
 # ── main menu ────────────────────────────────────────────────────────────────────────────────────────
 # One entry point. The active experiment is shown at the top of every screen, because which prompt
 # produced a run is the fact most worth not assuming.
+# A role whose file is missing is shown as unavailable rather than hidden, so the menu lists every session
+# type this project has and says which are ready. A hidden option looks like an option that was never designed.
+_quill_role_label() {
+  local role_name="$1" display="$2"
+  if [[ -r "$QUILL_ROOT/system-prompt/roles/${role_name}-role.md" ]]; then
+    printf '%s\n' "$display"
+  else
+    printf '%s  (unavailable — needs roles/%s-role.md)\n' "$display" "$role_name"
+  fi
+}
+
 quill() {
-  local active bridge_file bridge_label choice
+  local active operator_label bridge_label choice
 
   while true; do
     active=$(_quill_active_experiment)
     [[ -z "$active" ]] && active="(none set)"
 
-    bridge_file="$QUILL_ROOT/system-prompt/roles/bridge-role.md"
-    if [[ -r "$bridge_file" ]]; then
-      bridge_label="bridge session"
-    else
-      bridge_label="bridge session  (unavailable — needs roles/bridge-role.md)"
-    fi
+    operator_label=$(_quill_role_label operator "operator session  ·  curate the corpus")
+    bridge_label=$(_quill_role_label bridge "bridge session    ·  review someone else's work")
 
     if command -v gum >/dev/null 2>&1; then
       gum style --border rounded --padding "0 1" --border-foreground 212 \
         "quill-works" "experiment: $active"
-      choice=$(printf '%s\n' "start session" "$bridge_label" "set experiment" "quit" \
+      choice=$(printf '%s\n' "start session     ·  a MEASURED experiment run" \
+                              "$operator_label" "$bridge_label" "set experiment" "quit" \
                | gum choose --header "") || return 0
     else
       printf '\nquill-works · experiment: %s\n' "$active"
       local PS3=$'\n> '
-      select choice in "start session" "$bridge_label" "set experiment" "quit"; do
+      select choice in "start session     ·  a MEASURED experiment run" \
+                       "$operator_label" "$bridge_label" "set experiment" "quit"; do
         [[ -n "$choice" ]] && break
       done
     fi
 
+    # Matched on prefix so the descriptive suffixes in the labels do not have to be repeated here.
+    # Unavailable entries are matched BEFORE their available counterparts, or the wildcard would swallow them.
     case "$choice" in
-      "start session")   claude-crafted "$@"; return $? ;;
-      bridge*unavailable*)
-        printf 'quill: %s does not exist yet — see IDEAS.md entry 2.\n' "$bridge_file" >&2 ;;
-      bridge*)           claude-bridge "$@"; return $? ;;
-      "set experiment")  _quill_choose_experiment >/dev/null || true ;;
+      start*)                     claude-crafted "$@"; return $? ;;
+      operator*unavailable*|bridge*unavailable*)
+        printf 'quill: that role has no prompt file yet — create it under %s/system-prompt/roles/\n' \
+          "$QUILL_ROOT" >&2 ;;
+      operator*)                  claude-operator "$@"; return $? ;;
+      bridge*)                    claude-bridge "$@"; return $? ;;
+      "set experiment")           _quill_choose_experiment >/dev/null || true ;;
       quit|"")           return 0 ;;
       # Anything unrecognised exits rather than redisplaying. A menu that loops on input it cannot match
       # is unquittable, which is worse than being wrong once.
