@@ -266,6 +266,17 @@ rate of 0.88 is not information asymmetry; it is a menu drawn over the wrong dim
 the check, and it is 1. That is the sixth counting error of the day and the first one an instrument caught
 rather than a re-read. Recorded because it is the argument for mechanising a metric before quoting it.
 
+## Agent-side signals
+
+Everything above is operator-side. The complementary half — duplicate tool calls, retries after an error,
+output collapse, reaching for `git reflog` — is in [`SIGNALS.md`](./SIGNALS.md), adapted from a catalog
+calibrated against 78 sessions. Its weighted composite is deliberately **not** adopted here; three runs cannot
+earn a weighting.
+
+The one result worth reading across both halves: a declined menu at 17:45:26, a friction event in the same
+knee, and `git reset --hard HEAD~1` at 17:46:48 — three independent channels inside ninety seconds, and no
+single channel could have produced it.
+
 ## Known limits of the instrument
 
 Stated because a scorecard trusted past its evidence is worse than none.

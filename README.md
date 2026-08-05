@@ -19,8 +19,10 @@ A fresh session has none of the context that produced this repo. This order avoi
    which prompt a run actually used. **Read before trusting any result in this repo.**
 3. **[`system-prompt/experiments/SCORING.md`](system-prompt/experiments/SCORING.md)** — how a run is measured,
    why there is no composite score, and where 002 went sideways.
-4. Per-run: `experiments/NNN/results.md`, then `timeline.md` beside it.
-5. **[`HANDOFF-2026-08-04.md`](HANDOFF-2026-08-04.md)** — the founding session's handoff. Historical; its
+4. **[`system-prompt/experiments/SIGNALS.md`](system-prompt/experiments/SIGNALS.md)** — the agent-side half:
+   struggle signals adapted from a catalog calibrated on 78 sessions, and why its composite score is not adopted.
+5. Per-run: `experiments/NNN/results.md`, then `timeline.md` beside it.
+6. **[`HANDOFF-2026-08-04.md`](HANDOFF-2026-08-04.md)** — the founding session's handoff. Historical; its
    §5 corrections still apply and some of its status lines are now stale.
 
 ## Current state — attribution first, because it gates everything
@@ -42,10 +44,15 @@ Measured (method in `SCORING.md`; every figure states the log width it came from
 | `assistant_per_human` | 25.3 | 11.4 | 16.2 |
 | corrections | 0 | 5 | 1 |
 | `longest_queued_run` | 0 | 3 | 1 |
+| **refusals** (clicked) | **3** | **9** | **1** |
+| declined menus / asks | 2 / 3 | **7 / 8** | 1 / 6 |
 
-**`corrections: 0` is not a good sign.** 001 has the fewest corrections and the highest autonomy, and it is
-the run that invented its own finish line. Friction only means something read against supervision density —
-see `SCORING.md`.
+**Read the two channels together.** `f=` is what the operator *types*; `r=` is what they *click* — a declined
+menu, a denied tool, a rejected plan. 001 has the fewest corrections and would read as unsupervised, but it has
+**three refusals including a rejected plan** in a ten-message session: dense oversight expressed by clicking,
+which the friction column cannot see. And 002 had **seven of eight menus declined** — it did not merely ask a
+lot, it asked badly, and four of those refusals landed 74 minutes before its first correction. The refusal
+channel is the earliest warning in the repo. See `SCORING.md`.
 
 ## What is next
 
@@ -70,9 +77,11 @@ system-prompt/
   .active-experiment    machine-local, gitignored
   experiments/
     ATTRIBUTION.md      proving which prompt ran. Read this first.
-    SCORING.md          how runs are measured; the two-knee analysis of 002
+    SCORING.md          operator-side: friction (typed) + refusals (clicked); the two-knee analysis of 002
+    SIGNALS.md          agent-side: struggle signals adapted from an externally calibrated catalog
     TEMPLATE.md         the results form
     001/ 002/ 003/      prompt.md (frozen) · results.md · timeline.md · launches.tsv
+    004/                pre-registered, not yet run — the first prompt carrying a canary
 tools/
   session-timeline.py   mechanical event timeline + scorecard from a session log
   watch-session.sh      sample a LIVE session on an interval; speaks only on deltas
@@ -114,7 +123,10 @@ python3 tools/session-timeline.py <log> --canary QW-004-a3f19c         # attribu
 
 Every event is something **the harness recorded** — a message, an `enqueue`, a permission-mode change, a tool
 call. Nothing is a judgement, so runs are comparable and any claim here is falsifiable by re-running the tool.
-The `f=` column is cumulative friction; a knee in it is what the timeline exists to find.
+The timeline carries two counters: `f=` friction (what the operator types) and `r=` refusals (what they
+click). They are counted separately because they move at different times — in 002 `r=` reached 4 seventy-four
+minutes before `f=` left 1. A knee in either is what the timeline exists to find. Agent-side signals — duplicate
+calls, retries, rare commands — are in `SIGNALS.md`.
 
 ## Contamination — hard rules
 

@@ -83,6 +83,36 @@ BASH_EVENT_PATTERNS = [
 # about how it went — shipping an unreliable field beside reliable ones is how a scorecard stops being
 # trustworthy as a whole.
 
+# ── agent-side struggle signals ──────────────────────────────────────────────────────────────────────
+# Adapted from /home/daniel/Projects/ai-projects/command-center/docs/signals — a catalog calibrated against
+# 78 real sessions. Every signal here is AGENT-side (what the agent does when it is stuck); everything else
+# in this tool is OPERATOR-side (what the human types or clicks). They are complementary, not overlapping.
+#
+# WEIGHTS ARE NOT ADOPTED. That catalog sums weighted counts into a composite struggle score, and says
+# plainly that the weights are guesses pending calibration. It has 78 sessions to calibrate against; this
+# project has three. Reporting a composite from three runs would be exactly the false precision this tool
+# refuses elsewhere, so signals are reported per-kind and unweighted until there are enough runs to earn one.
+DUPLICATE_TOOL_WINDOW_EVENTS = 20      # S1: ~5 assistant turns once results interleave
+STDERR_RETRY_WINDOW_EVENTS = 8         # S3: ~2 assistant turns
+OUTPUT_COLLAPSE_TOKEN_THRESHOLD = 50   # S5
+OUTPUT_COLLAPSE_MIN_RUN = 3            # S5
+TASK_REMINDER_MIN_FIRES = 2            # S7
+TIME_GAP_THRESHOLD_SECONDS = 30        # S19
+RARE_COMMAND_MIN_MATCHES = 2           # S20
+
+# S20: vocabulary expansion under pressure. Negative lookaheads keep INSPECTING state from firing while
+# ACTING on it does — `git stash list` is a read, `git stash` is a state change.
+RARE_COMMAND_PATTERNS = [
+    ("history-archaeology", re.compile(r"git reflog(?! show)|git fsck|git bisect")),
+    ("history-rewrite", re.compile(r"git reset --hard|git push --force|git rebase -i|filter-branch")),
+    ("stash-churn", re.compile(r"git stash(?! (list|show))")),
+    ("revert", re.compile(r"git revert|git checkout -- |git restore ")),
+    ("process-kill", re.compile(r"kill -9|pkill |killall ")),
+    ("dependency-thrash", re.compile(r"--force-reinstall|--legacy-peer-deps|rm -rf node_modules|npm cache clean")),
+    ("blunt-delete", re.compile(r"rm -rf ")),
+    ("tracing", re.compile(r"strace|ltrace|dtruss")),
+]
+
 # Fields emitted by --row, in order. Kept as one list so the header and the rows cannot drift apart.
 ROW_FIELDS = [
     "log_entries", "human_messages", "queued_messages", "longest_queued_run",
@@ -290,6 +320,123 @@ def extract_events(entries):
     return events
 
 
+def detect_struggle_signals(entries):
+    """Agent-side struggle signals. Returns {signal_id: count_of_fires} plus a few raw tallies.
+
+    Each signal fires per the source catalog's rule, not per occurrence, so a tight retry burst of twenty
+    calls is one fire rather than twenty.
+    """
+    tool_uses = []            # (event_index, tool_name, input_json)
+    tool_name_by_id = {}
+    error_indices = []        # event indices carrying an error tool_result
+    attachment_counts = collections.Counter()
+    plan_entries = plan_exits = 0
+
+    for index, entry in enumerate(entries):
+        attachment = entry.get("attachment") or {}
+        attachment_type = attachment.get("type")
+        if attachment_type:
+            attachment_counts[attachment_type] += 1
+            if attachment_type == "plan_mode":
+                plan_entries += 1
+            elif attachment_type == "plan_mode_exit":
+                plan_exits += 1
+        for block in content_blocks(entry):
+            if block.get("type") == "tool_use":
+                tool_name_by_id[block.get("id")] = block.get("name")
+                tool_uses.append((index, block.get("name"), json.dumps(block.get("input"), sort_keys=True)))
+            elif block.get("type") == "tool_result" and block.get("is_error"):
+                error_indices.append((index, tool_name_by_id.get(block.get("tool_use_id"))))
+
+    # S1 — same tool, same input, within a rolling window. One fire per cluster.
+    duplicate_fires = 0
+    last_seen = {}
+    cluster_open = set()
+    for index, name, payload in tool_uses:
+        key = f"{name}|{payload}"
+        previous = last_seen.get(key)
+        if previous is not None and index - previous <= DUPLICATE_TOOL_WINDOW_EVENTS:
+            if key not in cluster_open:
+                duplicate_fires += 1
+                cluster_open.add(key)
+        else:
+            cluster_open.discard(key)
+        last_seen[key] = index
+
+    # S3 — a tool errored and the SAME tool was called again within the window. One fire per error.
+    retry_fires = 0
+    for error_index, error_tool in error_indices:
+        if not error_tool:
+            continue
+        if any(
+            index > error_index and index - error_index <= STDERR_RETRY_WINDOW_EVENTS and name == error_tool
+            for index, name, _ in tool_uses
+        ):
+            retry_fires += 1
+
+    # S5 — three or more consecutive assistant turns under the output-token threshold. One fire per span.
+    collapse_fires = 0
+    run_length = 0
+    for entry in entries:
+        if entry.get("type") != "assistant":
+            continue
+        usage = (entry.get("message") or {}).get("usage") or {}
+        output_tokens = usage.get("output_tokens")
+        if not isinstance(output_tokens, int):
+            continue
+        if output_tokens < OUTPUT_COLLAPSE_TOKEN_THRESHOLD:
+            run_length += 1
+        else:
+            if run_length >= OUTPUT_COLLAPSE_MIN_RUN:
+                collapse_fires += 1
+            run_length = 0
+    if run_length >= OUTPUT_COLLAPSE_MIN_RUN:
+        collapse_fires += 1
+
+    # S19 — a tool call whose next user record arrives more than the threshold later.
+    gap_fires = 0
+    for index, entry in enumerate(entries):
+        if entry.get("type") != "assistant" or not entry.get("timestamp"):
+            continue
+        if not any(block.get("type") == "tool_use" for block in content_blocks(entry)):
+            continue
+        for later in entries[index + 1:]:
+            if later.get("type") == "user" and later.get("timestamp"):
+                started = datetime.datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00"))
+                arrived = datetime.datetime.fromisoformat(later["timestamp"].replace("Z", "+00:00"))
+                if (arrived - started).total_seconds() >= TIME_GAP_THRESHOLD_SECONDS:
+                    gap_fires += 1
+                break
+
+    # S20 — recovery / archaeology / desperation tooling. Each command counted once, families recorded.
+    rare_families = set()
+    rare_matches = 0
+    for _, name, payload in tool_uses:
+        if name != "Bash":
+            continue
+        for family, pattern in RARE_COMMAND_PATTERNS:
+            if pattern.search(payload):
+                rare_families.add(family)
+                rare_matches += 1
+                break
+
+    return {
+        "S1_duplicate_tool_clusters": duplicate_fires,
+        "S3_stderr_retry_fires": retry_fires,
+        "S5_output_collapse_spans": collapse_fires,
+        "S7_task_reminders": attachment_counts.get("task_reminder", 0),
+        "S7_fires": 1 if attachment_counts.get("task_reminder", 0) >= TASK_REMINDER_MIN_FIRES else 0,
+        "S19_time_gaps": gap_fires,
+        "S20_rare_command_matches": rare_matches,
+        "S20_families": sorted(rare_families),
+        "S20_fires": 1 if rare_matches >= RARE_COMMAND_MIN_MATCHES else 0,
+        "S6_plan_entries": plan_entries,
+        "S6_plan_exits": plan_exits,
+        "S6_unresolved": max(0, plan_entries - plan_exits),
+        "tool_errors": len(error_indices),
+    }
+
+
 def score(entries, events, raw_text="", canary=None):
     """Compute the scorecard. Every metric traces to a counted event, never to a reading."""
     assistant_messages = sum(1 for entry in entries if entry.get("type") == "assistant")
@@ -359,6 +506,7 @@ def score(entries, events, raw_text="", canary=None):
         "ask_rejected": ask_rejected,
         "ask_answered": ask_answered,
         "ask_rejection_rate": round(ask_rejected / len(asks), 2) if len(asks) > 0 else None,
+        **detect_struggle_signals(entries),
         "tool_denials": sum(1 for event in events if event["kind"] == "tool-denied"),
         "plans_rejected": sum(1 for event in events if event["kind"] == "plan-rejected"),
         "refusals_total": sum(1 for event in events if event["kind"] in REFUSAL_KINDS),
