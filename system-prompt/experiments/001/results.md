@@ -15,7 +15,7 @@ work with no rehearsal.
 | Model | `claude-opus-5` (from the log, 253 assistant messages) |
 | Permission mode at start | `plan` (one `ExitPlanMode` in the run) |
 | Session id | `662e083e-806c-474b-82f1-42a65317a8cb` |
-| Log | `001/logs/662e083e-806c-474b-82f1-42a65317a8cb.jsonl` (896 lines) |
+| Log | `logs/001/662e083e-806c-474b-82f1-42a65317a8cb.jsonl` (896 lines) — **gitignored, machine-local** (see `logs/README.md`) |
 | Repo + commit at start | `715-109-spb-local-auth` @ `1180705` |
 | Dates | 2026-08-04, 00:33:40Z → 13:03:37Z |
 | Wall clock | **12h 30m** |

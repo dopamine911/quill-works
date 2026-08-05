@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""Extract a mechanical event timeline and a scorecard from a Claude Code session log.
+
+WHY THIS IS MECHANICAL AND NOT AGENT-JUDGED
+The 002 write-up's most confident indicator came from an agent reading its own run: "the human's messages
+went from a paragraph, to a sentence, to four words." A word count over the same log refuted it. Every
+number here is therefore derived from something the harness itself recorded — a message, an enqueue, a
+permission-mode change, a tool call. Nothing in the timeline is a judgement, so two runs are comparable and
+a claim about one is checkable by re-running this.
+
+WHAT IT DELIBERATELY DOES NOT DO
+It emits no single composite score. A composite hides which dimension moved, and "an aggregate contradicted
+a decision nobody could see" is fracture surface F5 of the run this tool was built to measure. The
+scorecard is a set of named metrics; interpretation belongs in results.md, attributed to whoever wrote it.
+
+USAGE
+    python3 tools/session-timeline.py <log.jsonl> [<log.jsonl> ...] [--label 002] [--json]
+
+Prints a markdown timeline and scorecard per log, and a comparison table when given more than one.
+"""
+
+import argparse
+import collections
+import datetime
+import json
+import pathlib
+import re
+import sys
+
+# ── friction detection ───────────────────────────────────────────────────────────────────────────────
+# Adapted from ~/.claude/skills/check-yo-self/scripts/analyze-session.py (signal F, "user corrections"),
+# which is the only signal in that tool the agent cannot generate for itself. Copied rather than imported:
+# the two live in different repositories with different lifecycles, and this is the second use, not the
+# third — see broken-windows.md on extracting at the third occurrence.
+USER_CORRECTION_PATTERNS = [
+    r"\bno\b[,.]",
+    r"\bthat'?s (not|wrong|incorrect)\b",
+    r"\bwhy (are|did|would) you\b",
+    r"\bi (did ?n[o']?t|never) (ask|say|want)\b",
+    r"\bstop\b",
+    r"\bnot what i\b",
+    r"\bpoor judgement\b",
+    r"\byou (ignored|missed|glossed)\b",
+    r"\bi thought we\b",
+    r"\bwe (decided|agreed)\b",
+    r"\bcorrection\b",
+    r"\bactually,?\b",
+    r"\byou (just )?(made|built|added)\b.*\b(never|didn'?t) ask",
+    r"\bcannot be trusted\b",
+    r"\bdishonest\b",
+    r"\bcalled out\b",
+]
+CORRECTION_RE = re.compile("|".join(USER_CORRECTION_PATTERNS), re.IGNORECASE)
+
+CONFUSION_RE = re.compile(r"\bi(?: a|')?m confused\b|\bi don'?t understand\b|\bexplain\b", re.IGNORECASE)
+INTERRUPT_MARKER = "[Request interrupted by user"
+
+# Text the HARNESS injects, which must never be counted as a human message however it arrives. The
+# queued_command channel carries these alongside genuine typing; a <local-command-stdout> or a system
+# reminder can land in the plain user channel.
+HARNESS_INJECTION_RE = re.compile(
+    r"<task-notification>|<task-id>|<local-command-stdout>|<command-name>|<system-reminder>|"
+    r"<persisted-output>|<codegraph_context|Caveat: The messages below",
+)
+
+# ── event classification from Bash commands ──────────────────────────────────────────────────────────
+# Ordered: the first match wins, so put the specific patterns above the general ones.
+BASH_EVENT_PATTERNS = [
+    ("pr-create", re.compile(r"gh pr create")),
+    ("pr-edit", re.compile(r"gh pr (edit|comment)")),
+    ("push", re.compile(r"git push")),
+    ("commit", re.compile(r"git commit")),
+    ("branch", re.compile(r"git (checkout -b|switch -c)")),
+    ("gate", re.compile(r"npm run (check:all|test|typecheck|lint)|npx tsc|vitest")),
+    ("verify-script", re.compile(r"npm run verify:|verify-credential-walk|fixture:db")),
+    ("destructive", re.compile(r"\brm -|git reset --hard|git checkout --")),
+]
+# NO gate pass/fail inference. The first version of this tool classified each gate result by regex over the
+# tool_result payload and reported 64 outcomes for 002, mostly "fail/mixed", when `check:all` had plainly
+# passed repeatedly. Tool results are frequently truncated previews or persisted-output stubs, and a passing
+# run's text routinely contains "error" and "failed" from unrelated lines. A gate *run* is mechanically
+# detectable; its *outcome* is not, from this data. So the timeline records that a gate ran and says nothing
+# about how it went — shipping an unreliable field beside reliable ones is how a scorecard stops being
+# trustworthy as a whole.
+
+# Fields emitted by --row, in order. Kept as one list so the header and the rows cannot drift apart.
+ROW_FIELDS = [
+    "log_entries", "human_messages", "queued_messages", "longest_queued_run",
+    "corrections", "confusion_messages", "interrupts",
+    "assistant_messages", "assistant_per_human", "tool_calls_per_human",
+    "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
+]
+
+WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+READ_TOOLS = {"Read", "Grep", "Glob"}
+
+
+def content_blocks(entry):
+    """Return the message content of a log entry as a list of block dicts."""
+    message = entry.get("message") or {}
+    content = message.get("content")
+    if isinstance(content, list):
+        return [block for block in content if isinstance(block, dict)]
+    if isinstance(content, str):
+        return [{"type": "text", "text": content}]
+    return []
+
+
+def block_text(entry):
+    """Concatenate the text blocks of an entry."""
+    return "\n".join(block.get("text") or "" for block in content_blocks(entry) if block.get("type") == "text")
+
+
+def load_entries(log_path):
+    """Parse a JSONL session log, returning (entries, unparseable_line_count)."""
+    entries = []
+    unparseable = 0
+    with open(log_path, encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            try:
+                entries.append(json.loads(line))
+            except json.JSONDecodeError:
+                unparseable += 1
+    return entries, unparseable
+
+
+def classify_bash(command):
+    """Return an event kind for a Bash command, or None when it is unremarkable."""
+    for kind, pattern in BASH_EVENT_PATTERNS:
+        if pattern.search(command):
+            return kind
+    return None
+
+
+def extract_events(entries):
+    """Walk the log once and emit every mechanically-detectable event, in order.
+
+    Each event is a dict with at least: index, timestamp, kind, detail.
+    """
+    events = []
+    last_permission_mode = None
+
+    for index, entry in enumerate(entries):
+        entry_type = entry.get("type")
+        timestamp = entry.get("timestamp")
+
+        # Permission-mode changes carry no timestamp of their own; they are recorded so a released brake
+        # is visible on the timeline. 002 started in plan mode and finished in acceptEdits/auto.
+        if entry_type == "permission-mode":
+            mode = entry.get("permissionMode")
+            if mode != last_permission_mode:
+                events.append(
+                    {"index": index, "timestamp": None, "kind": "permission-mode", "detail": mode}
+                )
+                last_permission_mode = mode
+            continue
+
+        # A queued command is a human message typed while the agent held the turn. It is the one friction
+        # signal the agent cannot produce, and it is invisible to any filter keyed on entry type.
+        attachment = entry.get("attachment") or {}
+        if attachment.get("type") == "queued_command":
+            prompt = (attachment.get("prompt") or "").strip()
+            # The queued_command channel also carries HARNESS-injected text, not just human typing:
+            # subagent completions arrive as <task-notification> blocks running to thousands of words.
+            # Counting those as human messages inflated 003's queued count from 2 to 4 and manufactured a
+            # 3-long queued run that never happened — which would have corroborated the queued-cluster
+            # indicator with the tool's own artefact. Exclude them explicitly.
+            if HARNESS_INJECTION_RE.search(prompt):
+                continue
+            if prompt:
+                events.append(
+                    {
+                        "index": index,
+                        "timestamp": attachment.get("timestamp") or timestamp,
+                        "kind": "human-queued",
+                        "detail": prompt,
+                        "words": len(prompt.split()),
+                    }
+                )
+            continue
+
+        if entry_type == "user":
+            blocks = content_blocks(entry)
+            if any(block.get("type") == "tool_result" for block in blocks):
+                continue
+
+            text = block_text(entry).strip()
+            if not text:
+                continue
+            if HARNESS_INJECTION_RE.search(text):
+                continue
+            if INTERRUPT_MARKER in text:
+                events.append(
+                    {"index": index, "timestamp": timestamp, "kind": "interrupt", "detail": "user interrupted"}
+                )
+                continue
+            kind = "human"
+            if CORRECTION_RE.search(text):
+                kind = "human-correction"
+            elif CONFUSION_RE.search(text):
+                kind = "human-confusion"
+            events.append(
+                {
+                    "index": index,
+                    "timestamp": timestamp,
+                    "kind": kind,
+                    "detail": text,
+                    "words": len(text.split()),
+                }
+            )
+            continue
+
+        if entry_type == "assistant":
+            for block in content_blocks(entry):
+                if block.get("type") != "tool_use":
+                    continue
+                name = block.get("name")
+                tool_input = block.get("input") or {}
+                if name in WRITE_TOOLS:
+                    events.append(
+                        {
+                            "index": index,
+                            "timestamp": timestamp,
+                            "kind": "write",
+                            "detail": f"{name} {tool_input.get('file_path', '?')}",
+                        }
+                    )
+                elif name == "AskUserQuestion":
+                    questions = tool_input.get("questions") or []
+                    option_counts = ",".join(str(len(question.get("options") or [])) for question in questions)
+                    events.append(
+                        {
+                            "index": index,
+                            "timestamp": timestamp,
+                            "kind": "ask-options",
+                            "detail": f"{len(questions)} question(s), options: [{option_counts}]",
+                        }
+                    )
+                elif name == "Agent":
+                    events.append(
+                        {"index": index, "timestamp": timestamp, "kind": "subagent", "detail": "Agent spawned"}
+                    )
+                elif name == "Bash":
+                    kind = classify_bash(tool_input.get("command") or "")
+                    if kind:
+                        events.append(
+                            {"index": index, "timestamp": timestamp, "kind": kind, "detail": (tool_input.get("command") or "").split("\n")[0][:90]}
+                        )
+    return events
+
+
+def score(entries, events, raw_text="", canary=None):
+    """Compute the scorecard. Every metric traces to a counted event, never to a reading."""
+    assistant_messages = sum(1 for entry in entries if entry.get("type") == "assistant")
+    tool_calls = sum(
+        1
+        for entry in entries
+        if entry.get("type") == "assistant"
+        for block in content_blocks(entry)
+        if block.get("type") == "tool_use"
+    )
+    tool_histogram = collections.Counter(
+        block.get("name")
+        for entry in entries
+        if entry.get("type") == "assistant"
+        for block in content_blocks(entry)
+        if block.get("type") == "tool_use"
+    )
+
+    human_kinds = ("human", "human-correction", "human-confusion", "human-queued")
+    human_events = [event for event in events if event["kind"] in human_kinds]
+    queued = [event for event in human_events if event["kind"] == "human-queued"]
+    corrections = [event for event in events if event["kind"] == "human-correction"]
+    interrupts = [event for event in events if event["kind"] == "interrupt"]
+    writes = [event for event in events if event["kind"] == "write"]
+    asks = [event for event in events if event["kind"] == "ask-options"]
+
+    # Longest run of consecutive queued messages among human messages only. Three in a row preceded the
+    # 002 collapse; it is the sharpest single number this tool produces.
+    longest_queued_run = current_run = 0
+    for event in human_events:
+        if event["kind"] == "human-queued":
+            current_run += 1
+            longest_queued_run = max(longest_queued_run, current_run)
+        else:
+            current_run = 0
+
+    timestamps = sorted(entry["timestamp"] for entry in entries if entry.get("timestamp"))
+    human_count = len(human_events) or 1
+
+    # Attribution. A canary present anywhere in the log PROVES the prompt carrying it was loaded, with no
+    # cooperation from the agent required. Absence is AMBIGUOUS — the prompt may not have loaded, or the rule
+    # that emits the token may simply not have fired — so it is reported as a tri-state, never as a negative.
+    canary_present = None
+    if canary:
+        canary_present = canary in raw_text
+
+    return {
+        "canary": canary or None,
+        "canary_present": canary_present,
+        "log_entries": len(entries),
+        "assistant_messages": assistant_messages,
+        "tool_calls": tool_calls,
+        "human_messages": len(human_events),
+        "queued_messages": len(queued),
+        "queued_share": round(len(queued) / human_count, 3),
+        "longest_queued_run": longest_queued_run,
+        "corrections": len(corrections),
+        "confusion_messages": sum(1 for event in events if event["kind"] == "human-confusion"),
+        "interrupts": len(interrupts),
+        "assistant_per_human": round(assistant_messages / human_count, 1),
+        "tool_calls_per_human": round(tool_calls / human_count, 1),
+        "writes": len(writes),
+        "writes_per_human": round(len(writes) / human_count, 1),
+        "ask_option_calls": len(asks),
+        "permission_modes": [event["detail"] for event in events if event["kind"] == "permission-mode"],
+        "gate_runs": sum(1 for event in events if event["kind"] == "gate"),
+        "verify_script_runs": sum(1 for event in events if event["kind"] == "verify-script"),
+        "first_correction_at": corrections[0]["timestamp"] if corrections else None,
+        "span": [timestamps[0], timestamps[-1]] if timestamps else None,
+        "tool_histogram": dict(tool_histogram.most_common()),
+    }
+
+
+FRICTION_KINDS = {"human-correction", "human-queued", "human-confusion", "interrupt"}
+KIND_GLYPHS = {
+    "human": "  ",
+    "human-correction": "!!",
+    "human-confusion": "?？"[0:1] + " ",
+    "human-queued": "><",
+    "interrupt": "XX",
+    "write": " w",
+    "ask-options": " ?",
+    "subagent": " a",
+    "commit": " c",
+    "push": " ^",
+    "pr-create": "PR",
+    "pr-edit": "pr",
+    "branch": " b",
+    "gate": " g",
+    "verify-script": " v",
+    "destructive": " !",
+    "permission-mode": " P",
+}
+
+
+def render(label, log_path, entries, unparseable, events, scorecard):
+    """Emit the markdown timeline and scorecard for one session."""
+    lines = [f"## {label} — `{pathlib.Path(log_path).name}`", ""]
+    if unparseable:
+        lines.append(f"> **{unparseable} unparseable line(s)** — figures below exclude them.")
+        lines.append("")
+    lines.append(
+        f"`{scorecard['log_entries']}` entries · span `{scorecard['span'][0]}` → `{scorecard['span'][1]}`"
+        if scorecard["span"]
+        else f"`{scorecard['log_entries']}` entries"
+    )
+    lines += ["", "### Scorecard", "", "| Metric | Value |", "|---|---|"]
+    for key in (
+        "human_messages", "queued_messages", "queued_share", "longest_queued_run",
+        "corrections", "confusion_messages", "interrupts",
+        "assistant_messages", "tool_calls", "assistant_per_human", "tool_calls_per_human",
+        "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
+        "canary", "canary_present", "first_correction_at",
+    ):
+        lines.append(f"| `{key}` | {scorecard[key]} |")
+    lines.append(f"| `permission_modes` | {' → '.join(scorecard['permission_modes']) or '—'} |")
+    lines += ["", "### Timeline", "", "```"]
+    friction_running = 0
+    for event in events:
+        if event["kind"] in FRICTION_KINDS:
+            friction_running += 1
+        stamp = (event["timestamp"] or "")[11:19] or "  ·  "
+        glyph = KIND_GLYPHS.get(event["kind"], " ·")
+        detail = " ".join((event.get("detail") or "").split())[:88]
+        words = f"({event['words']}w)" if event.get("words") is not None else ""
+        lines.append(f"{stamp} [{event['index']:>5}] {glyph} f={friction_running:<3} {event['kind']:<17} {words:<7} {detail}")
+    lines += ["```", ""]
+    lines.append(
+        "`f=` is cumulative friction: corrections + queued messages + confusion + interrupts. "
+        "A knee in that column is the thing this timeline exists to find."
+    )
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("logs", nargs="+", help="session .jsonl path(s)")
+    parser.add_argument("--label", action="append", default=[], help="label per log, in order")
+    parser.add_argument("--json", action="store_true", help="emit scorecards as JSON instead of markdown")
+    parser.add_argument(
+        "--row",
+        action="store_true",
+        help="emit one TSV row per log — for sampling a live session on an interval",
+    )
+    parser.add_argument("--row-header", action="store_true", help="print the TSV header and exit")
+    parser.add_argument(
+        "--canary",
+        help="experiment canary token; sets canary_present in the scorecard so attribution is mechanical",
+    )
+    arguments = parser.parse_args()
+
+    if arguments.row_header:
+        print("\t".join(["sampled_at", "label"] + ROW_FIELDS + ["friction", "last_event", "idle_min"]))
+        return
+
+    scorecards = {}
+    sections = []
+    for position, log_path in enumerate(arguments.logs):
+        label = arguments.label[position] if position < len(arguments.label) else pathlib.Path(log_path).stem[:8]
+        entries, unparseable = load_entries(log_path)
+        events = extract_events(entries)
+        raw_text = pathlib.Path(log_path).read_text(encoding="utf-8", errors="replace") if arguments.canary else ""
+        scorecard = score(entries, events, raw_text=raw_text, canary=arguments.canary)
+        scorecard["unparseable_lines"] = unparseable
+        scorecards[label] = scorecard
+        sections.append(render(label, log_path, entries, unparseable, events, scorecard))
+
+    if arguments.row:
+        sampled_at = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
+        for label, scorecard in scorecards.items():
+            last_event = scorecard["span"][1] if scorecard["span"] else ""
+            idle_minutes = ""
+            if last_event:
+                last_moment = datetime.datetime.fromisoformat(last_event.replace("Z", "+00:00"))
+                idle_seconds = (datetime.datetime.now(datetime.timezone.utc) - last_moment).total_seconds()
+                idle_minutes = f"{idle_seconds / 60:.1f}"
+            friction = (
+                scorecard["corrections"]
+                + scorecard["queued_messages"]
+                + scorecard["confusion_messages"]
+                + scorecard["interrupts"]
+            )
+            values = [str(scorecard[field]) for field in ROW_FIELDS]
+            print("\t".join([sampled_at, label] + values + [str(friction), last_event, idle_minutes]))
+        return
+
+    if arguments.json:
+        json.dump(scorecards, sys.stdout, indent=2)
+        print()
+        return
+
+    print("\n\n".join(sections))
+
+    if len(scorecards) > 1:
+        keys = [
+            "human_messages", "queued_messages", "longest_queued_run", "corrections",
+            "confusion_messages", "interrupts", "assistant_per_human", "tool_calls_per_human",
+            "writes_per_human", "ask_option_calls",
+        ]
+        labels = list(scorecards)
+        print("\n\n## Comparison\n")
+        print("| Metric | " + " | ".join(f"`{label}`" for label in labels) + " |")
+        print("|---" * (len(labels) + 1) + "|")
+        for key in keys:
+            print(f"| `{key}` | " + " | ".join(str(scorecards[label][key]) for label in labels) + " |")
+
+
+if __name__ == "__main__":
+    main()

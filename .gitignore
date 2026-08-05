@@ -3,6 +3,18 @@
 # wrong prompt.
 system-prompt/.active-experiment
 
+# Session logs — machine-local, never committed. A transcript records everything the agent saw, which for
+# a run against a real codebase includes production identifiers (002's holds 1,848 ThingsBoard UUIDs). The
+# rule is categorical rather than per-log, because "this one is clean" does not scale to every future run.
+# See logs/README.md — including why anything load-bearing must be extracted into a committed file, and
+# why 001's log stays in history at cf6abee.
+logs/*
+!logs/README.md
+
+# Belt-and-braces: a transcript anywhere in the tree is never committed, whatever it is called or wherever
+# it was dropped. Without this, one `cp` into an experiment directory silently re-creates the problem.
+*.jsonl
+
 # Editor / OS noise
 .DS_Store
 *.swp
