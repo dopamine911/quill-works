@@ -28,8 +28,12 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 | `writes` | 48 |
 | `writes_per_human` | 0.9 |
 | `ask_option_calls` | 8 |
+| `ask_rejected` | 7 |
+| `ask_rejection_rate` | 0.88 |
 | `gate_runs` | 48 |
 | `verify_script_runs` | 16 |
+| `canary` | None |
+| `canary_present` | None |
 | `first_correction_at` | 2026-08-04T17:33:10.783Z |
 | `permission_modes` | plan → default → acceptEdits → auto → acceptEdits |
 
@@ -44,15 +48,20 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 16:10:11 [  116] XX f=1   interrupt                 user interrupted
 16:10:38 [  119]    f=1   human             (16w)   you so not need to go out looking in other repos, what are you looking for?
 16:10:52 [  123]  ? f=1   ask-options               2 question(s), options: [3,2]
+16:11:25 [  125] !? f=1   ask-rejected              menu at [123] DECLINED — operator chose to talk instead
 16:12:07 [  131]    f=1   human             (9w)    Can you please tell me what issue 79 says?
 16:12:59 [  142]    f=1   human             (9w)    There is no live auth, you are building it.
 16:14:29 [  156]  ? f=1   ask-options               2 question(s), options: [4,3]
+16:14:46 [  158] !? f=1   ask-rejected              menu at [156] DECLINED — operator chose to talk instead
 16:15:54 [  168]    f=1   human             (17w)   A user can have a pin and or an rfid. How does the firmware store this data
 16:17:11 [  193]  ? f=1   ask-options               1 question(s), options: [4]
+16:17:28 [  195] !? f=1   ask-rejected              menu at [193] DECLINED — operator chose to talk instead
 16:17:54 [  205]    f=1   human             (6w)    How does firmware request the lists?
 16:18:45 [  218]  ? f=1   ask-options               1 question(s), options: [4]
+16:18:50 [  220] !? f=1   ask-rejected              menu at [218] DECLINED — operator chose to talk instead
 16:22:30 [  226]    f=1   human             (101w)  You are asking questions I cant answer and neuanced. The I dont have many instructions f
 16:24:36 [  279]  ? f=1   ask-options               1 question(s), options: [3]
+16:25:07 [  281]  a f=1   ask-answered              menu at [279] answered
 16:25:52 [  308]  v f=1   verify-script             npm run verify:firmware-contract 2>&1 | tail -25
   ·   [  332]  P f=1   permission-mode           default
 16:30:01 [  392]  w f=1   write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/docs/firmware-contract.md
@@ -69,6 +78,7 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 16:46:21 [  542]    f=1   human             (20w)   Okay now we have firmware documented and now wee need to turn our attention to Credentia
 16:51:23 [  571]    f=1   human             (39w)   Okay lets start designing the lambda, we will need to first take the device name and sea
 16:52:54 [  591]  ? f=1   ask-options               1 question(s), options: [3]
+16:53:03 [  593] !? f=1   ask-rejected              menu at [591] DECLINED — operator chose to talk instead
 16:55:27 [  604]    f=1   human             (6w)    Okay so dynamo has these lists?
 17:02:13 [  633]    f=1   human             (9w)    okay so the gap is what generates this list.
 17:05:22 [  652]    f=1   human             (8w)    Where in the plan was this function living?
@@ -120,6 +130,7 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 17:43:54 [ 1135] XX f=7   interrupt                 user interrupted
 17:44:13 [ 1137] ?  f=8   human-confusion   (7w)    I am confused at what this is
 17:45:01 [ 1150]  ? f=8   ask-options               1 question(s), options: [4]
+17:45:26 [ 1152] !? f=8   ask-rejected              menu at [1150] DECLINED — operator chose to talk instead
 17:45:41 [ 1158]    f=8   human             (6w)    How are we currently making queries?
 17:46:48 [ 1179]  g f=8   gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
 17:53:29 [ 1192] ?  f=9   human-confusion   (34w)   Sorry there are lots of disconnects and I am confused sorry you have to help me connect 
@@ -169,6 +180,7 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 18:50:54 [ 1604]  g f=10  gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth
 18:52:30 [ 1612]    f=10  human             (10w)   hmm.. there shouldnt be 2 lists here should be 1
 18:53:46 [ 1628]  ? f=10  ask-options               1 question(s), options: [4]
+18:56:44 [ 1630] !? f=10  ask-rejected              menu at [1628] DECLINED — operator chose to talk instead
 18:57:51 [ 1636]    f=10  human             (27w)   If there is a project list and a box list, the device should have a single list that inc
 18:58:46 [ 1648]  w f=10  write                     Edit /home/daniel/work/viaanix/repo/715-109-spb-local-auth/src/thingsboard/credential-re
 18:59:00 [ 1652]  g f=10  gate                      cd /home/daniel/work/viaanix/repo/715-109-spb-local-auth

@@ -28,8 +28,12 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 | `writes` | 31 |
 | `writes_per_human` | 3.1 |
 | `ask_option_calls` | 3 |
+| `ask_rejected` | 2 |
+| `ask_rejection_rate` | 0.67 |
 | `gate_runs` | 14 |
 | `verify_script_runs` | 1 |
+| `canary` | None |
+| `canary_present` | None |
 | `first_correction_at` | None |
 | `permission_modes` | plan → default → acceptEdits → auto |
 
@@ -43,9 +47,11 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 00:35:13 [   47]  a f=0   subagent                  Agent spawned
 00:58:42 [  104]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
 00:58:59 [  115]  ? f=0   ask-options               2 question(s), options: [3,3]
+00:59:21 [  117] !? f=0   ask-rejected              menu at [115] DECLINED — operator chose to talk instead
 00:59:50 [  122]    f=0   human             (7w)    I can make db queries for you
 01:02:27 [  154]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
 01:02:54 [  168]  ? f=0   ask-options               2 question(s), options: [3,3]
+01:04:45 [  170] !? f=0   ask-rejected              menu at [168] DECLINED — operator chose to talk instead
 01:04:56 [  177]    f=0   human             (1w)    /home/daniel/data
 01:07:28 [  201]  w f=0   write                     Write /home/daniel/.claude/plans/please-see-issue-warm-whale.md
 01:08:32 [  238]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
@@ -54,6 +60,7 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 01:08:56 [  255]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
 01:09:08 [  259]  w f=0   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md
 01:09:37 [  265]  ? f=0   ask-options               1 question(s), options: [3]
+01:10:45 [  267]  a f=0   ask-answered              menu at [265] answered
 01:10:50 [  273] XX f=1   interrupt                 user interrupted
 01:10:56 [  274]    f=1   human             (1w)    added
 01:12:07 [  293]  w f=1   write                     Edit /home/daniel/.claude/plans/please-see-issue-warm-whale.md

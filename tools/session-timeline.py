@@ -88,8 +88,13 @@ ROW_FIELDS = [
     "log_entries", "human_messages", "queued_messages", "longest_queued_run",
     "corrections", "confusion_messages", "interrupts",
     "assistant_messages", "assistant_per_human", "tool_calls_per_human",
-    "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
+    "writes", "writes_per_human", "ask_option_calls", "ask_rejected", "gate_runs", "verify_script_runs",
 ]
+
+# An AskUserQuestion whose result carries this preamble was REJECTED — the operator declined the menu and
+# asked to talk instead. It is the tool's own built-in refusal, so it is the only metric here that measures
+# whether an ask was USABLE rather than merely counting asks. The agent cannot produce it.
+ASK_REJECTED_RE = re.compile(r"doesn't want to proceed with this tool use|wants to clarify these questions")
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
@@ -141,6 +146,7 @@ def extract_events(entries):
     """
     events = []
     last_permission_mode = None
+    ask_call_indices = {}
 
     for index, entry in enumerate(entries):
         entry_type = entry.get("type")
@@ -184,6 +190,18 @@ def extract_events(entries):
         if entry_type == "user":
             blocks = content_blocks(entry)
             if any(block.get("type") == "tool_result" for block in blocks):
+                for block in blocks:
+                    call_index = ask_call_indices.pop(block.get("tool_use_id"), None)
+                    if call_index is None:
+                        continue
+                    payload = json.dumps(block.get("content"))
+                    rejected = bool(ASK_REJECTED_RE.search(payload))
+                    events.append({
+                        "index": index,
+                        "timestamp": timestamp,
+                        "kind": "ask-rejected" if rejected else "ask-answered",
+                        "detail": f"menu at [{call_index}] " + ("DECLINED — operator chose to talk instead" if rejected else "answered"),
+                    })
                 continue
 
             text = block_text(entry).strip()
@@ -228,6 +246,7 @@ def extract_events(entries):
                         }
                     )
                 elif name == "AskUserQuestion":
+                    ask_call_indices[block.get("id")] = index
                     questions = tool_input.get("questions") or []
                     option_counts = ",".join(str(len(question.get("options") or [])) for question in questions)
                     events.append(
@@ -276,6 +295,8 @@ def score(entries, events, raw_text="", canary=None):
     interrupts = [event for event in events if event["kind"] == "interrupt"]
     writes = [event for event in events if event["kind"] == "write"]
     asks = [event for event in events if event["kind"] == "ask-options"]
+    ask_rejected = sum(1 for event in events if event["kind"] == "ask-rejected")
+    ask_answered = sum(1 for event in events if event["kind"] == "ask-answered")
 
     # Longest run of consecutive queued messages among human messages only. Three in a row preceded the
     # 002 collapse; it is the sharpest single number this tool produces.
@@ -315,6 +336,9 @@ def score(entries, events, raw_text="", canary=None):
         "writes": len(writes),
         "writes_per_human": round(len(writes) / human_count, 1),
         "ask_option_calls": len(asks),
+        "ask_rejected": ask_rejected,
+        "ask_answered": ask_answered,
+        "ask_rejection_rate": round(ask_rejected / len(asks), 2) if len(asks) > 0 else None,
         "permission_modes": [event["detail"] for event in events if event["kind"] == "permission-mode"],
         "gate_runs": sum(1 for event in events if event["kind"] == "gate"),
         "verify_script_runs": sum(1 for event in events if event["kind"] == "verify-script"),
@@ -333,6 +357,8 @@ KIND_GLYPHS = {
     "interrupt": "XX",
     "write": " w",
     "ask-options": " ?",
+    "ask-rejected": "!?",
+    "ask-answered": " a",
     "subagent": " a",
     "commit": " c",
     "push": " ^",
@@ -362,8 +388,8 @@ def render(label, log_path, entries, unparseable, events, scorecard):
         "human_messages", "queued_messages", "queued_share", "longest_queued_run",
         "corrections", "confusion_messages", "interrupts",
         "assistant_messages", "tool_calls", "assistant_per_human", "tool_calls_per_human",
-        "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
-        "canary", "canary_present", "first_correction_at",
+        "writes", "writes_per_human", "ask_option_calls", "ask_rejected", "ask_rejection_rate",
+        "gate_runs", "verify_script_runs", "canary", "canary_present", "first_correction_at",
     ):
         lines.append(f"| `{key}` | {scorecard[key]} |")
     lines.append(f"| `permission_modes` | {' → '.join(scorecard['permission_modes']) or '—'} |")

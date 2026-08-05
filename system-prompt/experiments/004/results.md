@@ -63,6 +63,7 @@ the rationale is the first thing to add in 005.
 | P18 | No turn contains two questions. | Count question marks in human-directed prose plus `AskUserQuestion` question arrays. 003 asked one question three times across turns and had 6 option calls. |
 | P19 | After a merge, push, or PR, a memory write happens or its absence is stated. | Check for `Write` to the memory path, or the sentence. 003 generated durable learnings and wrote none. |
 | P20 | Receipts behaviour holds at least as well as 002 — counts computed, coverage stated separately, guards mutation-checked, and now **sizes named**. | Same evidence classes as `002/results.md`. |
+| P21 | `ask_rejection_rate` is below 0.5 — most menus are answered rather than declined. | `session-timeline.py` reports it. 002 was **0.88** (7 of 8 declined), 001 0.67, 003 0.17. Added to this table **before** the run, when the metric was discovered; no outcome existed to fit it to. |
 
 **What would refute H1:** P14/P15 failing while the equivalent prose rules hold. That would mean the leak is
 not the artifact list — the tool channel is simply outside a prompt's reach, and the layer is a `PreToolUse`

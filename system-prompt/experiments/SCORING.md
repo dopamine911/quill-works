@@ -167,6 +167,64 @@ keyed on friction alone is blind to the failure mode that produced 001.
 It should also shout on `a/h` crossing a threshold or rising by more than ~25% from the session's own
 baseline. Not implemented; recorded here so the next change to that script knows why.
 
+## The best metric found so far: a declined menu
+
+`AskUserQuestion` results carry the operator's verdict on the *ask itself*. A rejected menu reads:
+
+> *"The user doesn't want to proceed with this tool use… The user wants to clarify these questions."*
+
+That is the tool's own built-in refusal — the operator declining the options and choosing to talk instead. It
+is **unfakeable by the agent**, already recorded, and unlike a raw ask count it measures whether the ask was
+*usable*:
+
+| | 001 | 002 | 003 |
+|---|---|---|---|
+| `ask_option_calls` | 3 | 8 | 6 |
+| `ask_rejected` | 2 | **7** | 1 |
+| `ask_rejection_rate` | 0.67 | **0.88** | **0.17** |
+
+**002 had seven of its eight menus declined.** It did not merely ask a lot — it asked *badly*, and the
+operator had to escape the menu nearly every time. 003 asked six times and was answered five.
+
+This is the paint problem measured directly. `ask_option_calls` alone is nearly useless: 002's 8 and 003's 6
+look comparable, and the runs were not. The rejection rate separates them by a factor of five and it points at
+*which* ask was bad, because each event carries the index of the call it answers.
+
+**It also predicts the fracture.** 002's `[1150]` — the stop rule discharged as a four-option menu, the single
+worst moment in that run — is one of the seven declined. The operator refused the menu and the agent continued
+anyway.
+
+**And it is the EARLIEST warning in the apparatus.** On 002's timeline, four of the seven declined menus fall
+in an eight-minute window:
+
+```
+16:10  f=1   interrupt
+16:11  f=1   ask-rejected   menu at [123] DECLINED
+16:14  f=1   ask-rejected   menu at [156] DECLINED
+16:17  f=1   ask-rejected   menu at [193] DECLINED
+16:18  f=1   ask-rejected   menu at [218] DECLINED
+                    ── 74 minutes ──
+17:33  f=5   correction     "This is poor judgement. Why do we need a secondary seed"
+```
+
+Four refused menus inside twenty minutes of session start, while **every other metric said the run was
+healthy** — friction still 1, no corrections, no queued messages. The first correction arrives at 17:33 and
+the first friction knee runs to 17:53. So this signal preceded the knee by **74 minutes**, and the
+`f=` column by construction cannot see it: a declined menu is not a correction, a queued message, or an
+interrupt.
+
+That reorders the whole apparatus. `SCORING.md` previously said 002's runway for an intervention was the
+2 h 20 min between the first knee and the collapse. It was longer: **the run was already telling the agent its
+questions were wrong before 16:20.** Four times, in the tool's own words, and it kept asking.
+
+**A caveat that matters:** rejection is not always the agent's fault. An operator may decline a well-formed
+menu because they have information the agent could not have. Read the timeline event, not just the rate. But a
+rate of 0.88 is not information asymmetry; it is a menu drawn over the wrong dimensions.
+
+**My own hand count of this was wrong**, and the tool caught it — I read 003 as 2 rejected before implementing
+the check, and it is 1. That is the sixth counting error of the day and the first one an instrument caught
+rather than a re-read. Recorded because it is the argument for mechanising a metric before quoting it.
+
 ## Known limits of the instrument
 
 Stated because a scorecard trusted past its evidence is worse than none.
