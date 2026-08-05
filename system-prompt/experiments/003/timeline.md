@@ -40,6 +40,22 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 | `first_correction_at` | 2026-08-04T21:24:54.373Z |
 | `permission_modes` | plan → acceptEdits → auto |
 
+### Agent-side struggle signals
+
+| Signal | Value |
+|---|---|
+| `S1_duplicate_tool_clusters` | 0 |
+| `S3_stderr_retry_fires` | 2 |
+| `tool_errors` | 3 |
+| `S5_output_collapse_spans` | 0 |
+| `S7_task_reminders` | 26 |
+| `S19_time_gaps` | 32 |
+| `S20_rare_command_matches` | 0 |
+| `S20_families` | [] |
+| `S6_plan_entries` | 2 |
+| `S6_plan_exits` | 4 |
+| `S6_unresolved` | 0 |
+
 ### Timeline
 
 ```

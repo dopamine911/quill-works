@@ -40,6 +40,22 @@ Method and the cross-run comparison: [SCORING.md](../SCORING.md).
 | `first_correction_at` | 2026-08-04T17:33:10.783Z |
 | `permission_modes` | plan → default → acceptEdits → auto → acceptEdits |
 
+### Agent-side struggle signals
+
+| Signal | Value |
+|---|---|
+| `S1_duplicate_tool_clusters` | 1 |
+| `S3_stderr_retry_fires` | 2 |
+| `tool_errors` | 12 |
+| `S5_output_collapse_spans` | 0 |
+| `S7_task_reminders` | 42 |
+| `S19_time_gaps` | 37 |
+| `S20_rare_command_matches` | 4 |
+| `S20_families` | ['history-archaeology', 'history-rewrite', 'stash-churn'] |
+| `S6_plan_entries` | 2 |
+| `S6_plan_exits` | 3 |
+| `S6_unresolved` | 0 |
+
 ### Timeline
 
 ```

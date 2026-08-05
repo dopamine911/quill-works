@@ -571,6 +571,16 @@ def render(label, log_path, entries, unparseable, events, scorecard):
     ):
         lines.append(f"| `{key}` | {scorecard[key]} |")
     lines.append(f"| `permission_modes` | {' → '.join(scorecard['permission_modes']) or '—'} |")
+    # Agent-side signals were previously emitted only by --json, which meant SIGNALS.md quoted figures that a
+    # reader of this file could not see. See experiments/SIGNALS.md for the rules and the source catalog.
+    lines += ["", "### Agent-side struggle signals", "", "| Signal | Value |", "|---|---|"]
+    for key in (
+        "S1_duplicate_tool_clusters", "S3_stderr_retry_fires", "tool_errors",
+        "S5_output_collapse_spans", "S7_task_reminders", "S19_time_gaps",
+        "S20_rare_command_matches", "S20_families",
+        "S6_plan_entries", "S6_plan_exits", "S6_unresolved",
+    ):
+        lines.append(f"| `{key}` | {scorecard[key]} |")
     lines += ["", "### Timeline", "", "```"]
     friction_running = 0
     refusal_running = 0
