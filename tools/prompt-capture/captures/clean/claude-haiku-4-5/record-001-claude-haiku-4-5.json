@@ -1,0 +1,8 @@
+{
+  "capturedAt": "2026-08-05T23:22:24.046Z",
+  "model": "claude-haiku-4-5",
+  "endpoint": "/v1/messages",
+  "systemBlockCount": 3,
+  "systemByteLength": 1346,
+  "toolNames": []
+}

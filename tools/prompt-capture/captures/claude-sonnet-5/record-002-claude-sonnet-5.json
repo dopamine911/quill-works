@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-08-05T23:39:49.563Z",
+  "model": "claude-sonnet-5",
+  "endpoint": "/v1/messages",
+  "systemBlockCount": 3,
+  "systemByteLength": 30538,
+  "toolNames": [
+    "Agent",
+    "Bash",
+    "Edit",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "ShareOnboardingGuide",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "DeferredToolPlaceholder",
+    "Write",
+    "advisor"
+  ]
+}

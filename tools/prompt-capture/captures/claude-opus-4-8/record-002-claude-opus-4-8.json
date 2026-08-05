@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-08-05T23:37:18.858Z",
+  "model": "claude-opus-4-8",
+  "endpoint": "/v1/messages",
+  "systemBlockCount": 3,
+  "systemByteLength": 9000,
+  "toolNames": [
+    "Agent",
+    "Bash",
+    "Edit",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "ShareOnboardingGuide",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "DeferredToolPlaceholder",
+    "Write",
+    "advisor"
+  ]
+}

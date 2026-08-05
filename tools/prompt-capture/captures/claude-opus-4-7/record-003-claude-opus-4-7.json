@@ -1,0 +1,8 @@
+{
+  "capturedAt": "2026-08-05T23:40:38.288Z",
+  "model": "claude-opus-4-7",
+  "endpoint": "/v1/messages",
+  "systemBlockCount": 1,
+  "systemByteLength": 62,
+  "toolNames": null
+}

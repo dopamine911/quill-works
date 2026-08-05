@@ -1,0 +1,28 @@
+{
+  "capturedAt": "2026-08-05T23:37:59.217Z",
+  "model": "claude-opus-4-6",
+  "endpoint": "no-system-field",
+  "systemBlockCount": 0,
+  "systemByteLength": 0,
+  "toolNames": [
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "RemoteTrigger",
+    "SendMessage",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskOutput",
+    "TaskStop",
+    "TaskUpdate",
+    "WebFetch",
+    "WebSearch"
+  ]
+}

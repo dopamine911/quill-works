@@ -22,7 +22,7 @@ import { resolve } from 'node:path'
 const LISTEN_PORT = Number(process.env.CAPTURE_PORT ?? 8788)
 const UPSTREAM_HOST = 'api.anthropic.com'
 const UPSTREAM_PORT = 443
-const OUTPUT_DIRECTORY = resolve(process.env.CAPTURE_OUT ?? './captures')
+const OUTPUT_DIRECTORY = resolve(process.env.CAPTURE_OUT ?? './captures/')
 const MESSAGES_PATH_FRAGMENT = '/v1/messages'
 const HTTP_BAD_GATEWAY = 502
 
@@ -58,8 +58,12 @@ function captureRequestBody(requestBody) {
   const sequence = String(requestCounter).padStart(3, '0')
   const systemText = systemFieldToText(parsed.system)
 
+  const MODEL_OUTPUT_DIRECTORY = `${OUTPUT_DIRECTORY}/${model}`
+  mkdirSync(MODEL_OUTPUT_DIRECTORY, { recursive: true })
+
+
   // Raw system text — this is the artifact you diff between models.
-  writeFileSync(resolve(OUTPUT_DIRECTORY, `system-${sequence}-${model}.txt`), systemText)
+  writeFileSync(resolve(MODEL_OUTPUT_DIRECTORY, `system-${sequence}-${model}.txt`), systemText)
 
   // Structured sidecar — model, tool names, and the block structure, for provenance.
   const record = {
@@ -70,7 +74,7 @@ function captureRequestBody(requestBody) {
     systemByteLength: Buffer.byteLength(systemText, 'utf8'),
     toolNames: Array.isArray(parsed.tools) ? parsed.tools.map(tool => tool?.name ?? '(unnamed)') : null,
   }
-  writeFileSync(resolve(OUTPUT_DIRECTORY, `record-${sequence}-${model}.json`), JSON.stringify(record, null, 2))
+  writeFileSync(resolve(MODEL_OUTPUT_DIRECTORY, `record-${sequence}-${model}.json`), JSON.stringify(record, null, 2))
 
   process.stderr.write(
     `capture: request ${sequence} model=${model} systemBytes=${record.systemByteLength} tools=${record.toolNames?.length ?? 0}\n`,

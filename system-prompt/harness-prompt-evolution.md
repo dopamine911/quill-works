@@ -81,76 +81,99 @@ generation. `claude-sonnet-5` carries neither section. So `GOALS.md`'s premise �
 against how this practice wants to work — is a claim about **one model**, and does not hold for sonnet-5 or for
 any 4.x captured.
 
-## Extension: the nine-model `sdk-cli` corpus (added 2026-08-05)
+## Final record: the twelve-model, two-mode `sdk-cli` corpus (2026-08-05)
 
-`.local/captures/` now holds nine model ids captured at the **same** CLI version, `2.1.220`. **Every non-empty
-capture in it is `cc_entrypoint=sdk-cli`** — 12 of 12 — so it extends the secondary table above, not the
-headline `cli` one. Two of its figures match that secondary table exactly (4-8 = 9,023 · opus-5 = 12,359),
-which is what identifies them as the same entrypoint.
+**This supersedes the first extension**, which was written against `.local/captures/` — nine ids, no
+dynamic-section flag, and three ids (`claude-opus-4-2/-4-3/-4-4`) that do not appear in the recapture. Its
+figures are not comparable to these and should not be quoted. Kept out of this section rather than deleted; the
+reason it was superseded is the point.
 
-| Model id | Bytes | Architecture | `# Delivering work` | `# Corrections` |
-|---|---|---|---|---|
-| `claude-opus-4-2` | 6,950 | terse | absent | absent |
-| `claude-opus-4-3` | 6,950 | terse | absent | absent |
-| `claude-opus-4-4` | 6,950 | terse | absent | absent |
-| `claude-opus-4-5` | 28,511 | **verbose** | absent | absent |
-| `claude-opus-4-6` | 30,530 | **verbose** | absent | absent |
-| `claude-opus-4-7` | 30,534 | **verbose** | absent | absent |
-| `claude-opus-4-8` | 9,023 | terse | absent | absent |
-| `claude-opus-5` | 12,359 | terse | **present** | **present** |
-| `claude-sonnet-5` | 30,534 | **verbose** | absent | absent |
+### Provenance
+
+| | |
+|---|---|
+| Location | `tools/prompt-capture/captures/` — **not** `.local/captures/` |
+| Two capture modes | **regular** = `captures/<model>/` (9 ids) · **clean** = `captures/clean/<model>/` (12 ids) |
+| What "clean" means | `capture.sh` passes `--exclude-dynamic-system-prompt-sections`, which strips cwd, env, memory paths and git status |
+| CLI version | `2.1.220`, one `claude-version.txt` at the capture root |
+| Entrypoint | `cc_entrypoint=sdk-cli` — **all 36 captures, both modes.** `capture.sh` runs `claude -p` |
+| **Selection rule** | **the largest non-empty `system-*.txt` in each model directory.** Stated because it is not obvious and getting it wrong changes rows — three tabulation errors in this project came from a different rule |
+| Zero-byte captures | expected, not failures: their `record-*.json` reads `"endpoint": "no-system-field"` |
+
+### The table
+
+| Model id | Regular | Clean | Architecture | `# Delivering work` | `# Corrections` |
+|---|---|---|---|---|---|
+| `claude-fable-5` | 11,451 | 8,012 | terse | absent | absent |
+| `claude-haiku-4-5` | — | 16,361 | verbose | absent | absent |
+| `claude-opus-4-5` | 28,515 | 14,335 | verbose | absent | absent |
+| `claude-opus-4-6` | 30,534 | 16,354 | verbose | absent | absent |
+| `claude-opus-4-7` | 30,538 | 16,358 | verbose | absent | absent |
+| `claude-opus-4-8` | 9,000 | 5,561 | terse | absent | absent |
+| **`claude-opus-5`** | **12,336** | **8,897** | **terse** | **present** | **present** |
+| `claude-sonnet-4-5` | 28,523 | 14,343 | verbose | absent | absent |
+| `claude-sonnet-4-5-20250929` | — | 14,369 | verbose | absent | absent |
+| `claude-sonnet-4-6` | 30,541 | 16,361 | verbose | absent | absent |
+| `claude-sonnet-4-8` | — | 14,196 | verbose | absent | absent |
+| `claude-sonnet-5` | 30,538 | 16,358 | verbose | absent | absent |
 
 - **terse** = `# Harness` · `# Session-specific guidance` · `# Memory` · `# Environment` · `# Context management`
 - **verbose** = `# System` · `# Doing tasks` · `# Executing actions with care` · `# Using your tools` ·
   `# Tone and style` · `# Text output` · `# Session-specific guidance` · `# auto memory` · `# Environment` ·
   `# Context management` · `# Advisor Tool`
+- `—` = no capture in that mode. Three ids are clean-only: `haiku-4-5`, `sonnet-4-5-20250929`, `sonnet-4-8`.
 
-The verbose set **matches this doc's 4-7 architecture exactly**, independently confirming that characterisation
-from a second capture.
+### Findings
 
-### Three findings
+**1. `claude-opus-5` is the only model that carries the action-bias sections.** One model of twelve, and **one
+file of all 36 captures** in the corpus. It now survives comparison against three further "5"s — `fable-5`,
+`sonnet-5`, `haiku-4-5` — four Sonnet 4.x variants, and a fully-dated id. Both capture modes agree.
 
-**1. The action-bias sections are `opus-5`-specific, not 5-generation-specific.** One capture of twelve carries
-them. **`claude-sonnet-5` does not.** This doc never compared a non-Opus 5, so its "4-8 → 5 re-adds action bias"
-conclusion narrows: *opus-5* re-adds it. The `GOALS.md` relation section above is narrowed accordingly.
+So `GOALS.md`'s premise, that the harness prompt is tuned against how this practice wants to work, is a claim
+about **one model id**. It does not hold for any other model captured, including the rest of the 5 family.
 
-**2. The architecture split is NOT chronological, which breaks the "rewrite at 4-7 → 4-8" reading.** Terse at
-4-2/4-3/4-4, verbose at 4-5/4-6/4-7, terse again at 4-8. A single rewrite cannot produce that order. Either the
-variant is selected per model rather than per release, or — see the caveat below — some of these ids are not
-resolving to distinct served models at all.
+**2. Two architectures, and membership does not follow version or family.** terse = `{fable-5, opus-4-8,
+opus-5}`; verbose = the other nine. `opus-4-8` and `opus-5` are terse while `opus-4-5/-4-6/-4-7` are verbose;
+`fable-5` is terse while `sonnet-5` is verbose. No monotonic rule in version, and no family rule either. This is
+why the doc's earlier interactive "rewrite at 4-7 → 4-8" narrative is scoped to that entrypoint and not carried
+here.
 
-**3. Within an architecture, the prompt is the same text with the model id substituted.** Diffed after replacing
-the id: `opus-4-2` vs `opus-4-3` differ by **0 lines**; `opus-4-7` vs `sonnet-5` differ by **4 lines**, and those
-are only *"You are powered by the model named …"* and the model-IDs line. So the per-model variation inside a
-cluster is the self-description and nothing else.
+**3. The dynamic sections are a fixed-size block, and verbose carries 4.1× more of it.** `regular − clean` is
+**exactly 3,439 bytes for every terse model** and **exactly 14,180 for every verbose model** — identical to the
+byte across nine models with both modes captured. Two consequences: the machine-local content was constant
+across runs, and the verbose architecture carries far more of it (27–38% of a terse prompt, 46–49% of a verbose
+one).
 
-### The caveat that gates all three
+**4. The two modes never disagree on anything structural.** Architecture and section presence are identical
+between regular and clean for all nine models captured both ways. **The flag changes size, not structure** — so
+clean captures are safe to use for structural questions, and are the only ones whose byte counts are comparable
+across models.
 
-**The captures record the model that was *requested*, not the model that was *served*.** The proxy logs the
-outgoing request; nothing here reads the response. If an unrecognised id falls back to a default prompt variant,
-that would produce exactly this non-monotonic clustering — and finding 2 would be an artifact of which ids are
-real rather than a fact about model tuning.
+### Still open, and the corpus cannot close it
 
-**Check this before treating cluster membership as a property of a model.** The response body carries the served
-model; capturing it is a change to `capture-proxy.mjs`, not an analysis step.
+- **`sdk-cli` only, 36 of 36.** Nothing here speaks to the interactive `cli` prompt, which is what the headline
+  table above describes and what an actual working session uses. Closing this needs interactive runs, which
+  `capture.sh` as written does not produce.
+- **Requested ≠ served.** No capture reads the response, so an id that silently falls back to a default variant
+  is indistinguishable from a model genuinely tuned that way — which gates finding 2 entirely. The one piece of
+  evidence against silent fallback is mild: `claude-sonnet-4-5` and `claude-sonnet-4-5-20250929` differ by only
+  26 bytes and share an architecture, which is what you would expect if both resolve.
+  **The decisive test is a CLI version predating a model's launch:** an id the binary cannot know is by
+  definition the fallback.
+- **`clean/` has no `claude-version.txt`.** Its version is inferred from the root file. One command to fix on
+  the next capture; until then, the clean set's version is an assumption, not a receipt.
 
-### Correction kept visible
+### Corrections kept visible
 
-This extension was first written up claiming the sdk-cli prompt is **"one template across nine models, varying
-only in the self-description line and opus-5's two extra sections."** That was wrong. It generalised from two
-diffs — `4-2` vs `4-3` and `4-7` vs `sonnet-5` — both of which compare files of *identical size*, i.e. both
-**within** a cluster. Neither crossed the 6,950 ↔ 30,534 boundary, and a `# Harness` heading count would have
-exposed it immediately. The claim was wider than the check that produced it; finding 3 is what the diffs actually
-support.
-
-### Two things about the corpus a reader will otherwise misread
-
-- **12 zero-byte `system-*.txt` files, at least one per model directory, are not a defect.** Their
-  `record-*.json` reads `"endpoint": "no-system-field"` with `systemByteLength: 0` — requests that carried no
-  system prompt at all. Do not read an empty file as a missing model.
-- **`record-*.json` provenance is complete**, contrary to a first reading of it in this session: `capturedAt`,
-  `model`, `endpoint`, `systemBlockCount`, `systemByteLength`, `toolNames`. The keys are camelCase; probing for
-  snake_case names and concluding the fields were absent was a bad query, not thin provenance.
+- The first extension of this doc claimed the prompt was **"one template across nine models"**. Wrong — it
+  generalised from two diffs that both compared files of *identical size*, i.e. both within one architecture.
+  Neither crossed the cluster boundary a `# Harness` count would have exposed at once.
+- A table published from this corpus reported `claude-opus-4-5` at **1,346 bytes / neither architecture**. That
+  came from taking the *last* non-empty capture per directory instead of the largest; it is 14,335 / verbose.
+  This is why the selection rule is now stated in Provenance.
+- The corpus was once reported as "still being captured" on the strength of `pgrep -af 'capture-proxy|capture.sh'`
+  — which matched **the searching command's own line**. Corroborate a live-process claim with file activity, or
+  the instrument reports itself.
 
 ## What this does NOT establish (stated, not solved)
 
