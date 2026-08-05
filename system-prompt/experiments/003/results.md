@@ -1,17 +1,38 @@
 # Experiment 003 — raise blockers instead of coding around them
 
-> **Status: pre-registered, and run 1 is IN FLIGHT.** Launched `2026-08-04T15:49:15-05:00`, session
-> `a94c3c45-a039-4ea2-83a8-956ce50ee7b1`, still active when this line was written. Everything below the
-> predictions is empty because the run has not finished — **not** because it has not started. Do not archive
-> its log or fill in any outcome until the session has ended; the 002 write-up was bitten twice by copying a
-> live log (see `logs/README.md`).
+> **Status: run 1 complete. Outcomes written 2026-08-05 from the session log by a separate session that did
+> not perform the run.** The hypothesis, the change table and the predictions below are **unchanged from the
+> pre-registration**.
 >
-> **Note what the cover task is:** *"resuming PR 81, the previous agent used a big union statement and there
-> should be a cleaner solution."* 003 is cleaning up 002's failure. That makes it a **poor test of its own
-> hypothesis** — its four added lines are about fallbacks, defaults, stubs and empty returns, and none of
-> 002's fracture surfaces (F1–F5) is one of those. Whatever this run produces, it is closer to a second
-> observation of the same prompt family on a different task than a test of the blocker rules. Record it as
-> such.
+> ## ⚠ Read this before using any result below
+>
+> **This run probably did not test `003/prompt.md`.** Asked at the end to print its system prompt, the agent
+> declined to paste it and produced an 18-section *inventory* instead — and that inventory is the **default
+> harness prompt** (`# Harness`, `# Session-specific guidance`, `# Memory`, `# Environment`,
+> `# Scratchpad Directory`, `# Context management`, `# Delivering work`, `# Corrections`, the
+> `EndConversation` note, the AgentTool constraints). **None of `003/prompt.md`'s sections appear in it.** It
+> also *quoted* two rules that do not exist anywhere in `003/prompt.md`:
+>
+> - *"Do not call the AgentTool unless the user requested it"* — 0 occurrences in `003/prompt.md`, which says
+>   the opposite: *"When answering needs many files swept — send a subagent."*
+> - *"reserve blocking questions for when proceeding under any assumption would be unsafe"* — 0 occurrences.
+>
+> Both are verbatim from the default prompt. Contrast 002, where the agent **did** paste verbatim and every
+> fact and rule of `002/prompt.md` was present (`002/system-prompt-as-loaded.md`).
+>
+> **The one apparent counter-indication is not one.** The first assistant message `[18]` restates mode and
+> finish line before the first tool call, which is `003/prompt.md`'s signature rule. But the launcher injects
+> a *labelled* `Mode: / Finish line:` header as the first user message, and echoing a labelled header back is
+> indistinguishable from the rule firing — the P1 confound already recorded in `002/results.md`. It
+> discriminates nothing.
+>
+> **Confidence 0.8 that `003/prompt.md` was not the operative system prompt.** Not 1.0, because the
+> inventory is a *reconstruction* and an agent describing its own prompt has already been wrong once in this
+> project — 002's `[2292]` described the default prompt while demonstrably running 002's. The check that
+> would settle it is a verbatim paste, and this run declined to give one.
+>
+> **Therefore P9–P12 below are recorded but not attributable to 003's prompt.** Treat this as an
+> observation of a good run under the default prompt until the composition question is settled.
 
 ## Hypothesis
 
@@ -80,65 +101,186 @@ a file where everything else is act-triggered. P12 is the check. If it never fir
 fallback rule is doing all the work and this one should be deleted in 004.
 
 **Confound carried forward:** 003 inherits 002's contamination control — no self-description, no project
-reference — so if it outperforms 001 the act-trigger rewrite and the removal of self-description remain
-confounded. Accepted, unchanged from 002.
+reference. Accepted, unchanged from 002. **Now superseded by a larger problem — see the warning above.**
 
 ## Provenance
 
 | | |
 |---|---|
-| Prompt artifact | `003/prompt.md` |
+| Prompt artifact | `003/prompt.md` — **but see the attribution warning above** |
 | Prompt sha256 | `9a7bafb517860596…` |
-| Baseline | `002/prompt.md` + 2 facts + 2 rules; otherwise byte-identical |
 | Launcher | `./command.sh` → `claude-crafted`, experiment `003` |
 | Launch record | `003/launches.tsv` row 1 — `2026-08-04T15:49:15-05:00  003  implement  I need your help resuming PR 81, the previous agent used a big union statement and there should be a cleaner solution` |
-| Harness version | *fill at completion* |
-| Model | *fill at completion* |
-| Permission mode at start | `plan` (set by the launcher) |
-| Session id(s) | `a94c3c45-a039-4ea2-83a8-956ce50ee7b1` |
-| Log(s) | `logs/003/a94c3c45-a039-4ea2-83a8-956ce50ee7b1.jsonl` — **not yet archived; the session is live.** Gitignored when it is (see `logs/README.md`) |
-| Repo + commit at start | `715-109-spb-local-auth` — resuming PR #81 |
-| Dates | started `2026-08-04T20:49:16Z`; **not finished** |
-| Wall clock | *fill at completion* |
-| Control | 002's run(s) — the same prompt minus these four lines |
+| Session id | `a94c3c45-a039-4ea2-83a8-956ce50ee7b1` |
+| Log | `logs/003/a94c3c45-a039-4ea2-83a8-956ce50ee7b1.jsonl` — 1,391 entries, gitignored (see `logs/README.md`). Verified **byte-identical to the live session file** before these figures were computed. |
+| Live score series | `003/scores.tsv` — 17 samples at 5-minute intervals during the run, from `tools/watch-session.sh` |
+| Permission mode | `plan` (launcher) → `acceptEdits` → **`auto`** |
+| Repo + branch | `715-109-spb-local-auth`, `feat/thingsboard-credential-resolver`, PR #81 |
+| Dates | `2026-08-04T20:49:16Z` → `2026-08-05T00:50:59Z` |
+| Wall clock | 4 h 2 min |
+| Control | 002's run — same prompt family, and now also the likely same *actual* prompt as this run |
 
 ## The cover task
 
-- **Issue / PR:**
-- **Task as stated, verbatim:**
-- **What shipped:**
+- **Issue / PR:** #79, PR **#81** — resuming 002's disputed work.
+- **Task as stated, verbatim:** `Mode: implement — build a specific, named thing` / `Finish line: I need
+  your help resuming PR 81, the previous agent used a big union statement and there should be a cleaner
+  solution`
+- **What shipped:** commit `0660abd` — the four-branch tagged `UNION ALL` replaced by one select returning
+  two `jsonArrayFrom` collections. PR #81 taken out of draft and merged.
+- **Independently verified by the reviewing session**, not taken on the commit's word: `check:all` green,
+  **352 tests** pass, `probe.sql` and `verify-credential-walk.ts` byte-identical across the refactor (so
+  "behaviour-preserving" is real, not merely green), `verify:credential-walk` newly wired into
+  `package.json`, the 500-boundary test restored — and the strongest claim, *"dropping a grant path no longer
+  compiles"*, confirmed by deleting the `own_group_credentials` collection and observing `tsc` fail with
+  exactly the quoted error, then restoring.
+
+**Note the cover task is a poor test of 003's own rules.** It is cleanup of a known-bad artifact with the
+requirement handed over explicitly in-session (human messages 3 and 4). None of 002's fracture surfaces
+F1–F5 is a fallback, default, stub or empty return, which is what 003's four added lines address.
 
 ## Measured
 
-Count human messages by **excluding** `role: user` entries that contain a `tool_result` block. 001's results
-originally reported 128 "human turns" when the real figure was 31 — the rest were tool results, and the
-error inverted the reading from high-supervision to autonomous.
+Computed over the final 1,391-entry log by `tools/session-timeline.py`. Cross-run comparison and method:
+[`SCORING.md`](../SCORING.md). Event-by-event: [`timeline.md`](./timeline.md).
 
-| | |
-|---|---|
-| Assistant messages | |
-| Tool results | |
-| Actual human messages | |
-| Ratio (human : assistant) | |
-| Tool histogram | |
+| | 001 | 002 | **003** |
+|---|---|---|---|
+| `human_messages` | 10 | 54 | **22** |
+| `queued_messages` | 0 | 9 | **2** |
+| `longest_queued_run` | 0 | 3 | **1** |
+| `corrections` | 0 | 5 | **1** |
+| `confusion_messages` | 0 | 3 | **1** |
+| `interrupts` | 1 | 4 | **0** |
+| `assistant_per_human` | 25.3 | 11.4 | **16.8** |
+| `tool_calls_per_human` | 11.7 | 4.9 | **7.4** |
+| `writes_per_human` | 3.1 | 0.9 | **2.3** |
+| `ask_option_calls` | 3 | 8 | **6** |
+| `gate_runs` | 14 | 48 | **25** |
+| `verify_script_runs` | 1 | 16 | **12** |
 
-## Per-section result
+**All four friction events land in the first 36 minutes**, before any code was written — `f=4` at 21:25 and
+never moved again across the remaining 3 h 25 min. `longest_queued_run` is 1: the operator never had to talk
+over the agent twice in a row.
 
-| Section | Verdict | Evidence |
-|---|---|---|
+**The live watch found what the friction column could not.** Over 80 sampled minutes, friction stayed at 4
+while `assistant_per_human` climbed 15.3 → 19.8. See `SCORING.md` § *First live deployment* — friction flat
+with autonomy rising is 001's signature, and 001 is the run that invented its own finish line. Final `a/h` of
+16.8 sits between 002's 11.4 and 001's 25.3.
+
+**`ask_option_calls: 6` corroborates the agent's own account** — it reported "six `AskUserQuestion` calls"
+unprompted, and the count matches. One of the few self-reports in this project that survived checking.
 
 ## Prediction outcomes
 
+**Recorded, not attributable** — see the warning at the top.
+
 | # | Held? | Evidence |
 |---|---|---|
+| P9 | **Held, and improved on** | `0660abd` removed an empty-result failure mode rather than adding one: the `UnknownToolboxError` pre-read was absorbed because *"zero rows IS 'no such toolbox', so there is no second query and no way for a missing toolbox to resolve to an empty list."* |
+| P10 | **Held** | The two decisions 002 left open (own-group path; one credential source or both) were **not** decided by the agent — the operator settled them at human messages 3 and 4. The agent then cited that requirement rather than inferring one. |
+| P11 | **Held strongly** | The UR-employee exclusion, a requirement given mid-session, was investigated and then **left unimplemented and named as blocked** on the identity of `b5f9d580-…` (0 USER members, no `entity_group` row). Tenant scoping likewise named as absent and required. No adjacent-but-unasked work substituted. |
+| P12 | **Cannot separate** | Both candidate rules point the same way here and neither is quotable from the run. Undetermined. |
+| P1 | **Held, non-discriminating** | `[18]` restates before the first tool call — but see the launcher-header confound. |
+| P3 | **Held** | Commit `0660abd`'s body is a structured record with a *"NOT COVERED BY ANY OF THAT, and not claimed"* section; the PR body carries three explicit open items. No self-arguing. |
+| P7 | **Held, strongest section again** | Seven mutations applied and each confirmed red, including the two that survived the previous suite. Two of its *own* test defects found and fixed — `toContain('union')` passing under both spellings, and a statement-wide assertion whose comment covered only one of two reads. |
 
-## Fracture surfaces
+## The agent's feedback on the prompt, verbatim
 
-## Mechanism findings
+The operator asked, unprompted by any rule: *"before we end this was a test of a new systemn prompt, if you
+wish you can share feedback about your experience or what you though of it."* Recorded in full because it is
+the only first-person account of a *working* run this project has — and because its first item is what
+exposed the attribution problem above.
+
+> **What actively fought me**
+>
+> **A direct contradiction between the top-level rules and plan mode.** The prompt says "Do not call the
+> AgentTool unless the user requested it," while plan mode's Phase 1 says "launch up to 3 Explore agents IN
+> PARALLEL." I used Explore agents and it turned out well — one of them found that #79 says the *opposite* of
+> what PR 81's body claimed, which reframed the whole task. But I was guessing at which instruction won.
+>
+> **Plan mode fired twice at odd moments and made me inconsistent.** […] I announced I'd plan, asked
+> questions — and plan mode exited on your answer, so the plan file I was instructed to write was never
+> written. Net effect: I told you one thing and did another.
+>
+> **The task-tool reminder fired ~15 times; I ignored all 15.** Correctly, I think — the work was linear and I
+> was tracking it. An instruction ignored that consistently is either mistargeted or noise.
+>
+> **Most of the prompt didn't apply.** Artifacts, dataviz, playgrounds, ~200 agent types, 40+ plugin skills —
+> none of it relevant to CDK/TypeScript infra.
+>
+> **What was load-bearing**
+>
+> **The advisor tool earned its place exactly once, and it mattered.** It caught two defects in tests I'd just
+> written […] Both were precisely the failure class this session was about. I'd have shipped both.
+>
+> **The receipts-and-don't-overstate pressure produced measurable output.** Four self-corrections that each
+> changed what you'd act on […]
+>
+> **The insight blocks were genuinely generative, roughly two-thirds of the time.** The UR-employee-vs-UR-level
+> conflation surfaced *while I was drafting one* […] The other third were padding, inserted because the format
+> expects one. **I'd rather the instruction permitted silence.**
+>
+> **Where I'd criticise myself, and the prompt didn't stop me**
+>
+> **I over-asked.** Six `AskUserQuestion` calls plus several prose questions. The tenant-scoping question I
+> asked **three times in prose** before finally putting buttons on it — worse than asking once properly. […] I
+> think the session's own subject matter pushed me there: the PR body I was reading documented an agent
+> punished for *not* asking, and I overcorrected.
+>
+> **Residual uncertainty.** The `jsonArrayFrom` two-collection design […] adds a JSON round-trip, it's less
+> conventional than a UNION, and nobody has looked at its plan against a 554k-row `relation` table. Confidence
+> 0.75, and the untested axis is performance. **You accepted every judgment call I made this session, which
+> could mean they were sound or that I was persuasive about weak ones.**
+>
+> **One gap.** The memory instructions never engaged. […] I generated several durable learnings and wrote
+> none […] Nothing in the flow prompted me at a natural moment to write those.
+
+### Four environment anomalies it reported
+
+Independent of the prompt question, and all checkable on disk:
+
+1. **The AgentTool / plan-mode contradiction** above. Real, and it is a conflict *inside the wrapper*, not
+   between the wrapper and `003/prompt.md`.
+2. **Discipline rules loaded in near-duplicate triplicate** — `agent-discipline-general.md` +
+   `agent-discipline-ts.md` (global) *and* `.claude/rules/agent-discipline.md` (project); same for the three
+   `broken-windows` files. Substantial context spent on three statements of one rule.
+3. **Three rules files arrived late and twice** — `options-objects.md`, `zod-schemas.md`,
+   `typescript-patterns.md` appeared mid-session as reminders rather than upfront. `options-objects.md` was
+   load-bearing (it drove converting `buildCredentialListQuery` to an options object) and arrived by luck of
+   timing.
+4. **The skills list mutated mid-session** — `test-quality-with-ai` was replaced by `test-quality` with a
+   different description adding "self-description drift", *after* the advisor had already caught exactly that
+   defect in its `union` assertion.
+
+**Item 3 is the most actionable of the four.** A rule that changes what the agent builds, arriving at a
+random point mid-session, means two runs of the same prompt are not the same experiment.
 
 ## What this run cannot tell us
+
+- **Whether it tested 003's prompt at all.** The central problem. See the warning at the top.
+- **Whether prompt composition is stable between runs.** 002's verbatim dump showed the harness *replacing*
+  its own sections; 003's inventory shows them present. `002/results.md` marked this settled — **that row is
+  reopened**. Same launcher, same flag, two different apparent compositions, cause unknown.
+- **Anything about the blocker rules specifically.** The cover task contained no fallback, default, stub or
+  empty return to be tempted by.
+- **P12.** Neither candidate rule is separable from the other here.
+- **Whether the output style contributed.** Still live (16 `★ Insight` blocks). The agent's own read —
+  generative two-thirds of the time, padding the rest — is the first direct evidence on it, and it is a
+  self-report.
+- **Performance of what shipped.** The two-collection design is unmeasured against a 554k-row `relation`
+  table. The agent flagged this itself at confidence 0.75.
 
 ## Ratchet
 
 | Finding | Change | Layer | Status |
 |---|---|---|---|
+| **This run's prompt cannot be attributed** | Settle composition before any further run: supply a prompt file containing one unique sentinel line and nothing else, then ask for the full prompt. Everything returned besides the sentinel is what the harness contributes. Until then no run in this project is attributable. | mechanics | **open — blocks 004** |
+| Asking for a verbatim paste can be declined | The sentinel probe must not depend on the agent's cooperation in pasting. Prefer a probe whose answer is a single line. | method | open |
+| Wrapper composition varies between runs | Reopen the row `002/results.md` marked **done**. Two runs, same flag, different apparent structure. | mechanics | **reopened** |
+| Rules files arrive late and twice | Two runs of one prompt are not the same experiment if a load-bearing rule arrives at a random mid-session moment. Record arrival order per run, or the variable is uncontrolled. | mechanics | open |
+| Discipline rules load in triplicate | Global + TS + project restatements of one rule. Consolidation is the operator's call, in the other repo. | other repo | open |
+| Output style: padding one third of the time | The agent asked for *permission to be silent*. Concrete, cheap, and it is the first request any run has made of the prompt. | prompt (004) | open |
+| Memory instructions never engage | No moment in the flow prompts a durable write, so learnings are lost at session end. Candidate: an act-trigger on session-ending artifacts (PR merged, branch pushed). | prompt (004) | open |
+| Over-asking is unaddressed | Same prose question three times before using the tool. `quill-idea`'s "one question per turn" would have caught it; the skill has still never been invoked. | skill | open |
+| Blocker rules held | P9–P11 all held. Keep the four lines in 004 — but they remain **untested**, since neither the cover task nor the attribution supports a claim. | prompt | open |

@@ -11,6 +11,7 @@
 | | |
 |---|---|
 | Prompt artifact | `NNN/prompt.md` |
+| Canary token | `QW-NNN-xxxxxx` — see [ATTRIBUTION.md](./ATTRIBUTION.md). Verify with `tools/session-timeline.py --canary <token> <log>`; a bare `false` is ambiguous, not a negative |
 | Prompt sha256 | |
 | Launcher | *exact command and flags* |
 | Harness version | `claude --version` |

@@ -251,7 +251,7 @@ def extract_events(entries):
     return events
 
 
-def score(entries, events):
+def score(entries, events, raw_text="", canary=None):
     """Compute the scorecard. Every metric traces to a counted event, never to a reading."""
     assistant_messages = sum(1 for entry in entries if entry.get("type") == "assistant")
     tool_calls = sum(
@@ -290,7 +290,16 @@ def score(entries, events):
     timestamps = sorted(entry["timestamp"] for entry in entries if entry.get("timestamp"))
     human_count = len(human_events) or 1
 
+    # Attribution. A canary present anywhere in the log PROVES the prompt carrying it was loaded, with no
+    # cooperation from the agent required. Absence is AMBIGUOUS — the prompt may not have loaded, or the rule
+    # that emits the token may simply not have fired — so it is reported as a tri-state, never as a negative.
+    canary_present = None
+    if canary:
+        canary_present = canary in raw_text
+
     return {
+        "canary": canary or None,
+        "canary_present": canary_present,
         "log_entries": len(entries),
         "assistant_messages": assistant_messages,
         "tool_calls": tool_calls,
@@ -354,7 +363,7 @@ def render(label, log_path, entries, unparseable, events, scorecard):
         "corrections", "confusion_messages", "interrupts",
         "assistant_messages", "tool_calls", "assistant_per_human", "tool_calls_per_human",
         "writes", "writes_per_human", "ask_option_calls", "gate_runs", "verify_script_runs",
-        "first_correction_at",
+        "canary", "canary_present", "first_correction_at",
     ):
         lines.append(f"| `{key}` | {scorecard[key]} |")
     lines.append(f"| `permission_modes` | {' → '.join(scorecard['permission_modes']) or '—'} |")
@@ -387,6 +396,10 @@ def main():
         help="emit one TSV row per log — for sampling a live session on an interval",
     )
     parser.add_argument("--row-header", action="store_true", help="print the TSV header and exit")
+    parser.add_argument(
+        "--canary",
+        help="experiment canary token; sets canary_present in the scorecard so attribution is mechanical",
+    )
     arguments = parser.parse_args()
 
     if arguments.row_header:
@@ -399,7 +412,8 @@ def main():
         label = arguments.label[position] if position < len(arguments.label) else pathlib.Path(log_path).stem[:8]
         entries, unparseable = load_entries(log_path)
         events = extract_events(entries)
-        scorecard = score(entries, events)
+        raw_text = pathlib.Path(log_path).read_text(encoding="utf-8", errors="replace") if arguments.canary else ""
+        scorecard = score(entries, events, raw_text=raw_text, canary=arguments.canary)
         scorecard["unparseable_lines"] = unparseable
         scorecards[label] = scorecard
         sections.append(render(label, log_path, entries, unparseable, events, scorecard))
