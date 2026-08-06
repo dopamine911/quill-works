@@ -1,8 +1,0 @@
-{
-  "capturedAt": "2026-08-05T23:23:14.251Z",
-  "model": "claude-fable-5",
-  "endpoint": "/v1/messages",
-  "systemBlockCount": 3,
-  "systemByteLength": 1346,
-  "toolNames": []
-}

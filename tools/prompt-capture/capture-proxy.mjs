@@ -26,6 +26,13 @@ const OUTPUT_DIRECTORY = resolve(process.env.CAPTURE_OUT ?? './captures/')
 const MESSAGES_PATH_FRAGMENT = '/v1/messages'
 const HTTP_BAD_GATEWAY = 502
 
+// The composed system prompt begins with a telemetry line the harness prepends, e.g.
+//   x-anthropic-billing-header: cc_version=2.1.220.ef5; cc_entrypoint=cli;
+// That is metadata, not prompt. We strip it from the captured .txt ("just the prompt") but parse its
+// cc_version / cc_entrypoint into the record, because those two fields ARE the attribution — losing them
+// would make a capture unversioned (the exact gap quill-works ATTRIBUTION.md exists to close).
+const BILLING_HEADER_PREFIX = 'x-anthropic-billing-header:'
+
 mkdirSync(OUTPUT_DIRECTORY, { recursive: true })
 
 let requestCounter = 0
@@ -42,6 +49,25 @@ function systemFieldToText(systemField) {
       .join('\n')
   }
   return ''
+}
+
+// Separate the leading billing-header line (metadata) from the prompt body, and pull cc_version /
+// cc_entrypoint out of it for the record. Returns the header fields plus the header-stripped prompt.
+// If no billing header is present (older harness, or a non-main request), the prompt passes through whole.
+function splitBillingHeader(systemText) {
+  const firstLineEnd = systemText.indexOf('\n')
+  const firstLine = firstLineEnd === -1 ? systemText : systemText.slice(0, firstLineEnd)
+  if (!firstLine.startsWith(BILLING_HEADER_PREFIX)) {
+    return { ccVersion: null, ccEntrypoint: null, promptText: systemText }
+  }
+  const ccVersionMatch = firstLine.match(/cc_version=([^;\s]+)/)
+  const ccEntrypointMatch = firstLine.match(/cc_entrypoint=([^;\s]+)/)
+  const promptText = firstLineEnd === -1 ? '' : systemText.slice(firstLineEnd + 1)
+  return {
+    ccVersion: ccVersionMatch ? ccVersionMatch[1] : null,
+    ccEntrypoint: ccEntrypointMatch ? ccEntrypointMatch[1] : null,
+    promptText,
+  }
 }
 
 function captureRequestBody(requestBody) {
@@ -61,23 +87,27 @@ function captureRequestBody(requestBody) {
   const MODEL_OUTPUT_DIRECTORY = `${OUTPUT_DIRECTORY}/${model}`
   mkdirSync(MODEL_OUTPUT_DIRECTORY, { recursive: true })
 
+  // Strip the billing-header metadata line; keep cc_version / cc_entrypoint for the record.
+  const { ccVersion, ccEntrypoint, promptText } = splitBillingHeader(systemText)
 
-  // Raw system text — this is the artifact you diff between models.
-  writeFileSync(resolve(MODEL_OUTPUT_DIRECTORY, `system-${sequence}-${model}.txt`), systemText)
+  // Just the prompt — the header-stripped system text is the artifact you diff between models/versions.
+  writeFileSync(resolve(MODEL_OUTPUT_DIRECTORY, `system-${sequence}-${model}.txt`), promptText)
 
-  // Structured sidecar — model, tool names, and the block structure, for provenance.
+  // Structured sidecar — attribution (cc_version/entrypoint), model, tool names, and block structure.
   const record = {
     capturedAt: new Date().toISOString(),
     model,
+    ccVersion,
+    ccEntrypoint,
     endpoint: parsed.system === undefined ? 'no-system-field' : MESSAGES_PATH_FRAGMENT,
     systemBlockCount: Array.isArray(parsed.system) ? parsed.system.length : (typeof parsed.system === 'string' ? 1 : 0),
-    systemByteLength: Buffer.byteLength(systemText, 'utf8'),
+    promptByteLength: Buffer.byteLength(promptText, 'utf8'),
     toolNames: Array.isArray(parsed.tools) ? parsed.tools.map(tool => tool?.name ?? '(unnamed)') : null,
   }
   writeFileSync(resolve(MODEL_OUTPUT_DIRECTORY, `record-${sequence}-${model}.json`), JSON.stringify(record, null, 2))
 
   process.stderr.write(
-    `capture: request ${sequence} model=${model} systemBytes=${record.systemByteLength} tools=${record.toolNames?.length ?? 0}\n`,
+    `capture: request ${sequence} model=${model} v=${ccVersion ?? '?'} ep=${ccEntrypoint ?? '?'} promptBytes=${record.promptByteLength} tools=${record.toolNames?.length ?? 0}\n`,
   )
 }
 

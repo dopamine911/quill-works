@@ -1,8 +1,0 @@
-{
-  "capturedAt": "2026-08-05T23:17:53.037Z",
-  "model": "claude-sonnet-4-8",
-  "endpoint": "/v1/messages",
-  "systemBlockCount": 3,
-  "systemByteLength": 1346,
-  "toolNames": []
-}
