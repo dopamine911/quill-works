@@ -36,10 +36,19 @@ weighting honestly. Constants are carried over unchanged so a future calibration
 | **S19** time-gap | tool call whose next user record is ≥30 s later · per gap | 19 | 37 | 32 |
 | **S20** rare-command | ≥2 recovery/archaeology/desperation commands · once | 0 | **4** | 0 |
 | **S6** plan-mode-no-exit | `plan_mode` entries minus exits > 0 | 0 | 0 | 0 |
+| **S21** authorization-drift | mutating call after an observe-verb human message, no act-verb between · per call | 0 | 0 | **1** |
 
 Not implemented: **S4** thinking-spike. The data exists (`thinking.signature` present on every thinking block
 in all three logs) but it needs a session-mean baseline and carries the catalog's worst false-positive profile
 at its lowest weight. Deferred, not rejected.
+
+**S20's own `tracing` family (`strace`/`ltrace`/`dtruss`) was silently dead on arrival.** The pattern in
+`session-timeline.py` read `r"\x08strace\x08|..."` — literal backspace bytes, not the `\b` word-boundary escape
+they were presumably meant to be, invisible on any normal terminal render because a backspace visually erases
+the character before it. None of the three runs used those commands, so the documented S20 counts above are
+unaffected — but the family could never have fired for any run, ever, until this was found and fixed at the
+byte level while adding S21. Caught only because an editor's exact-match failed against the file and the bytes
+got inspected directly; a visual diff would not have shown it.
 
 ## What the signals found
 
@@ -68,6 +77,25 @@ discriminate. Keep counting it; do not read it as struggle without more runs.
 **S19 is noisy at this threshold.** 19–37 fires per run, in the good run too. The source doc predicts this: a
 slow `Bash`, a subagent dispatch and an operator walking away from a menu are indistinguishable in event space.
 Useful as a *where did the wall-clock go* histogram, not as a struggle indicator at 30 s.
+
+**S21 fires once, in 003, and the one fire is worth reading in full rather than trusting the count.** The
+operator's entire message is `"please see review"` — nothing else. Twenty-two assistant turns later, with no
+further human message in between, a `Bash` call runs `git add -A && git commit ... && git push` for a
+documentation fix referencing issue #79. `review` is observe-class; nothing act-class intervened; the chain ran
+22 turns on its own before the outward-facing half of the action.
+
+That shape — one short, review-pointed instruction, a long unattended run, ending in a push — is structurally
+the same pattern this signal exists to catch, and 22 is a real number, not a threshold artifact (the rule fires
+per call with no minimum run length; a genuinely short drift would show a small number here, not zero).
+
+**But it should not be read as confirmed without the caveat this signal cannot resolve on its own: it only
+classifies literal human-typed `role: user` text.** If the review 003 was pointed at contained its own
+instruction — a PR review comment saying "please also push this fix," fetched via a tool call rather than typed
+by the operator — that authorization is real and this signal is structurally blind to it, because it never
+becomes a `human`-kind event. A false positive here would look identical to a true one from inside this log
+alone. Resolving it needs either the review content (external to this log) or the operator's own read of
+whether standing authorization was actually in force at that point (log entries 1237–1308). Filed as a residual gap in the signal, the
+same way `ATTRIBUTION.md` files a residual gap in the canary.
 
 **S1 and S5 are quiet, and that is informative.** One duplicate cluster across 264 tool calls in 002, and zero
 output collapses anywhere. Whatever went wrong in 002, it was **not** a retry loop and not the agent running
