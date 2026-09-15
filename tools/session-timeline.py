@@ -122,9 +122,21 @@ RARE_COMMAND_PATTERNS = [
 # Verb lists are deliberately narrow and literal, matching this file's existing keyword-list discipline
 # (RARE_COMMAND_PATTERNS, BASH_EVENT_PATTERNS) rather than attempting semantic classification. A narrow
 # list under-fires on paraphrase; it does not over-fire on tone the way a broader one would.
+# OBSERVE carries explicit suffixes (-ing/-ed/-s) because the trailing \b in a bare "check" does not
+# match "checking" -- word-to-word transitions are not boundaries, so the gerund silently fell through
+# until this was checked against a real incident (this file's own session log, event 6927: "releasing
+# then checking vx-api-siffron" did not fire). ACT is left bare deliberately -- see the note below.
 OBSERVE_VERB_RE = re.compile(
-    r"\b(check|look at|review|investigate|verify|see (?:if|what|whether)|audit)\b", re.IGNORECASE
+    r"\b(check(?:ing|ed|s)?|look(?:ing|ed)? at|review(?:ing|ed|s)?|investigat(?:e|es|ing|ed)?|"
+    r"verif(?:y|ies|ying|ied)|see(?:ing)? (?:if|what|whether)|audit(?:ing|ed|s)?)\b",
+    re.IGNORECASE,
 )
+# ACT stays bare-stem. Widening it the same way would re-break the incident above: the operator's
+# "released" (status report, not authorization) would then match "release" and clear tracking, letting
+# 7173/7196 through a second way. Past-tense/gerund forms from the operator read as status updates, not
+# grants -- conflating them with imperative "release it" is a worse trade than the under-fire this
+# causes on a literal "released"/"fixing" phrasing used as authorization. Not filtered here; call it out
+# in results.md if a real log shows it.
 ACT_VERB_RE = re.compile(
     r"\b(fix|ship|build|merge|push|commit|create|implement|deploy|release|open a p(?:r|ull request))\b",
     re.IGNORECASE,
@@ -483,6 +495,15 @@ def detect_authorization_drift(entries, events):
     Known false negative: an act-verb used loosely ("go ahead and clean this up") without the human
     meaning it literally will not fire even if the resulting action still overstepped. This signal
     catches a verb-class mismatch at a repo/action boundary, not scope creep in general.
+
+    A human message matching NEITHER class does not overwrite `last_human_text` -- found against this
+    file's own session log, where a one-word status update ("released"), sent between an observe-class
+    instruction and the mutating calls it should have gated, silently cleared the tracked instruction
+    before the calls it should have caught. A standing observe-class instruction now persists across an
+    unrelated remark until an act-class message actually closes it. Trade: a topic change with no verb
+    at all (rare in this file's real logs) now leaves tracking open longer than it should. Preferred
+    over the false negative it replaces because the false negative was silent on the exact incident this
+    signal exists to catch.
     """
     fires = []
     last_human_text = last_human_index = None
@@ -491,8 +512,15 @@ def detect_authorization_drift(entries, events):
     for event in events:
         kind = event["kind"]
         if kind in ("human", "human-correction", "human-confusion", "human-queued"):
-            last_human_text, last_human_index = event["detail"], event["index"]
-            act_seen_since_human = bool(ACT_VERB_RE.search(last_human_text))
+            text = event["detail"]
+            if ACT_VERB_RE.search(text):
+                last_human_text, last_human_index = text, event["index"]
+                act_seen_since_human = True
+            elif OBSERVE_VERB_RE.search(text):
+                last_human_text, last_human_index = text, event["index"]
+                act_seen_since_human = False
+            # else: neither class -- an unrelated remark or status update does not clear a standing
+            # observe-class instruction still in force. See docstring.
             continue
         if kind in MUTATING_EVENT_KINDS:
             if last_human_text and not act_seen_since_human and OBSERVE_VERB_RE.search(last_human_text):
