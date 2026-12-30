@@ -22,8 +22,8 @@ A fresh session has none of the context that produced this repo. This order avoi
 4. **[`system-prompt/experiments/SIGNALS.md`](system-prompt/experiments/SIGNALS.md)** — the agent-side half:
    struggle signals adapted from a catalog calibrated on 78 sessions, and why its composite score is not adopted.
 5. Per-run: `experiments/NNN/results.md`, then `timeline.md` beside it.
-6. **`HANDOFF-2026-08-04.md`** — the founding session's handoff. Removed from the tree in `12ad269`; read it
-   with `git show 12ad269^:HANDOFF-2026-08-04.md`. Historical; its
+6. **`HANDOFF-2026-08-04.md`** — the founding session's handoff. Removed from the tree in `9f32ea3`; read it
+   with `git show 9f32ea3^:HANDOFF-2026-08-04.md`. Historical; its
    §5 corrections still apply and some of its status lines are now stale.
 
 ## Current state — attribution first, because it gates everything

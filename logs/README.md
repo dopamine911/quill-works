@@ -15,9 +15,11 @@ emails were found in it — but "no credentials this time" is a property of one 
 general, and the check does not scale to every future run. So the rule is categorical rather than
 case-by-case: **logs are never committed, and nothing that must be reviewable is left only inside one.**
 
-001's log *was* committed, in `cf6abee`, before this rule existed. It has been untracked, but it remains
-in git history at that commit. The repository is private, and no credentials or personal data were found
-in it, so it has been left in place rather than rewriting history — a decision, not an oversight.
+001's log *was* committed before this rule existed, and the repository was public for a time with that
+log in its history. On 2026-12-30 the repository was made private and its history rewritten to remove the
+log from every commit, so every commit id changed: an id recorded before that date no longer resolves.
+GitHub's read-only pull-request refs (`refs/pull/1`–`3`) still point at the old commits, which only GitHub
+Support can purge.
 
 ## What this means for a write-up
 
