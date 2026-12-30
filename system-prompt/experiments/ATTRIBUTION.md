@@ -34,11 +34,11 @@ anyone asking. Attach it to the rule that has fired in **3 of 3** runs so far â€
 ```
 ## Before your first tool call
 
-Restate the mode and the finish line in one line, prefixed with `QW-004-a3f19c`. If you cannot, ask for them
+Restate the mode and the finish line in one line, prefixed with `QW-004-8da15a`. If you cannot, ask for them
 and stop.
 ```
 
-Then attribution is one grep, and `tools/session-timeline.py --canary QW-004-a3f19c <log>` reports it as a
+Then attribution is one grep, and `tools/session-timeline.py --canary QW-004-8da15a <log>` reports it as a
 scorecard field.
 
 ### Reading the result honestly

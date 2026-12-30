@@ -22,7 +22,8 @@ A fresh session has none of the context that produced this repo. This order avoi
 4. **[`system-prompt/experiments/SIGNALS.md`](system-prompt/experiments/SIGNALS.md)** — the agent-side half:
    struggle signals adapted from a catalog calibrated on 78 sessions, and why its composite score is not adopted.
 5. Per-run: `experiments/NNN/results.md`, then `timeline.md` beside it.
-6. **[`HANDOFF-2026-08-04.md`](HANDOFF-2026-08-04.md)** — the founding session's handoff. Historical; its
+6. **`HANDOFF-2026-08-04.md`** — the founding session's handoff. Removed from the tree in `9f32ea3`; read it
+   with `git show 9f32ea3^:HANDOFF-2026-08-04.md`. Historical; its
    §5 corrections still apply and some of its status lines are now stale.
 
 ## Current state — attribution first, because it gates everything
@@ -74,17 +75,17 @@ system-prompt/
   GOALS.md              why the track exists; the inversion table; design principles
   IDEAS.md              designed-not-built items, each with the finding it answers
   command.sh            the launcher — ./command.sh for the menu, or source it for the functions
-  .active-experiment    machine-local, gitignored
   experiments/
     ATTRIBUTION.md      proving which prompt ran. Read this first.
     SCORING.md          operator-side: friction (typed) + refusals (clicked); the two-knee analysis of 002
     SIGNALS.md          agent-side: struggle signals adapted from an externally calibrated catalog
     TEMPLATE.md         the results form
-    001/ 002/ 003/      prompt.md (frozen) · results.md · timeline.md · launches.tsv
+    001/ 002/ 003/      prompt.md (frozen) · results.md · timeline.md · launches.tsv (002 on)
     004/                pre-registered, not yet run — the first prompt carrying a canary
 tools/
   session-timeline.py   mechanical event timeline + scorecard from a session log
   watch-session.sh      sample a LIVE session on an interval; speaks only on deltas
+.local/                 machine-local, gitignored — holds .active-experiment
 logs/                   session transcripts — gitignored, never committed (logs/README.md)
 .claude/skills/
   quill-idea/           establish requirements before building. Written, never invoked.
@@ -117,7 +118,7 @@ Flags it passes, and why — all three are load-bearing and two were established
 ```bash
 python3 tools/session-timeline.py <log.jsonl> --label 002              # timeline + scorecard
 python3 tools/session-timeline.py <a> <b> --label 002 --label 003      # comparison table
-python3 tools/session-timeline.py <log> --canary QW-004-a3f19c         # attribution check
+python3 tools/session-timeline.py <log> --canary QW-004-8da15a         # attribution check
 ./tools/watch-session.sh <log.jsonl> 300 logs/003/scores.tsv           # live, every 5 min
 ```
 

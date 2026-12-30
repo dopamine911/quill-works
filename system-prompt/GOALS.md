@@ -40,8 +40,9 @@ Not "the agent behaved well." The measurable target is **time-to-divergence** �
 agent's self-generated direction outweighs the human's ability to redirect it. Prior generations sustained
 multi-week sessions; the current one has been diverging inside a day.
 
-Cheap proxy, available from any transcript: **the human-turn count.** Experiment 001 ran 128 human turns
-against 253 assistant turns over 12.5 hours — one correction for every two agent turns. That ratio is the
+Cheap proxy, available from any transcript: **the human-turn count.** Experiment 001 ran 10 human messages
+against 253 assistant messages over 12.5 hours — one human message for every 25 agent messages, and no
+corrections. (An earlier count of 128 human turns was wrong; see `experiments/001/results.md`.) That ratio is the
 number to move.
 
 The measurement instrument is the operator's judgement, deliberately. This is defensible rather than a
@@ -101,9 +102,10 @@ a fix that will fail on a day nobody is watching.
 
 ## Method
 
-Each experiment is one directory under `experiments/NNN/` holding the frozen prompt, the session log, and
-`results.md` filled from `TEMPLATE.md`. The launcher must read the experiment's own `prompt.md` — if it
-reads a live file elsewhere, the independent variable changes under its own results.
+Each experiment is one directory under `experiments/NNN/` holding the frozen prompt and
+`results.md` filled from `TEMPLATE.md`; the session log stays in gitignored `logs/NNN/`. The launcher must
+read the experiment's own `prompt.md` — if it reads a live file elsewhere, the independent variable changes
+under its own results.
 
 The loop: **run to failure → characterise the fracture → fold it into the lowest layer that can hold it →
 run again and watch it fail differently.** A corpus that stops failing in new ways has stopped tracking
