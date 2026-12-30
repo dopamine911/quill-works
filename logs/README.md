@@ -16,10 +16,10 @@ general, and the check does not scale to every future run. So the rule is catego
 case-by-case: **logs are never committed, and nothing that must be reviewable is left only inside one.**
 
 001's log *was* committed before this rule existed, and the repository was public for a time with that
-log in its history. On 2026-12-30 the repository was made private and its history rewritten to remove the
-log from every commit, so every commit id changed: an id recorded before that date no longer resolves.
-GitHub's read-only pull-request refs (`refs/pull/1`–`3`) still point at the old commits, which only GitHub
-Support can purge.
+log in its history. On 2026-12-30 its history was rewritten to remove the log from every commit, and the
+repository was recreated from the rewritten history, because GitHub's read-only pull-request refs still
+held the old commits. So every commit id changed: an id recorded before that date no longer resolves, and
+pull requests #1–#3 of the earlier repository exist only as merge commits here.
 
 ## What this means for a write-up
 
