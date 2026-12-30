@@ -92,7 +92,7 @@ is the first mechanical trace of one. Recorded as a lead, not a finding.
 
 ## Doc structure worth copying
 
-The source catalog gives every signal the same seven headings — Pattern, Detection, Window, Weight +
+The source catalog gives every signal the same eight headings — Pattern, Detection, Window, Weight +
 rationale, False positives, False negatives, Evidence shape, References — which makes eight signals scannable
 side by side. This repo's `results.md` files have no such fixed shape and are harder to compare. Worth
 adopting when there are enough signals here to need it.

@@ -21,7 +21,7 @@ chmod +x capture.sh
 ### What entrypoint you get
 
 **As invoked above, `capture.sh` produces `cc_entrypoint=sdk-cli` captures** — all 12 non-empty captures in
-`.local/captures/` are sdk-cli. That entrypoint composes a *different* prompt from interactive `cli`: it opens
+`captures/` are sdk-cli. That entrypoint composes a *different* prompt from interactive `cli`: it opens
 *"You are a Claude agent, built on Anthropic's Claude Agent SDK"* and the section set differs. The interactive
 figures in `system-prompt/harness-prompt-evolution.md`'s headline table came from separate interactive runs and
 cannot be reproduced by this script as written.
@@ -32,20 +32,20 @@ Two captures at different entrypoints are not comparable, whatever their byte co
 ### Zero-byte captures are expected, not failures
 
 Every model directory contains one or more empty `system-*.txt`. Their `record-*.json` reads
-`"endpoint": "no-system-field"` with `systemByteLength: 0` — a request that carried no system prompt at all. Do
+`"endpoint": "no-system-field"` with `promptByteLength: 0` — a request that carried no system prompt at all. Do
 not read an empty file as a missing model, and skip them when tabulating (`[ -s "$f" ]`).
 
 Each run writes to `captures/`:
 
-- `system-NNN-<model>.txt` — the raw system prompt as sent. **This is what you diff.**
-- `record-NNN-<model>.json` — model, byte length, block count, tool names (provenance).
+- `<model>/system-NNN-<model>.txt` — the raw system prompt as sent. **This is what you diff.**
+- `<model>/record-NNN-<model>.json` — model, byte length, block count, tool names (provenance).
 - `claude-version.txt` — the harness version, half of the attribution.
 
 ## Answer the open question — are `# Delivering work` and `# Corrections` in 4.8?
 
 ```bash
-grep -n "requested scope is the deliverable\|Reserve blocking questions" captures/system-*claude-opus-4-8.txt
-grep -n "Avoid unnecessary or excessive self-correction"              captures/system-*claude-opus-4-8.txt
+grep -n "requested scope is the deliverable\|Reserve blocking questions" captures/claude-opus-4-8/system-*.txt
+grep -n "Avoid unnecessary or excessive self-correction"              captures/claude-opus-4-8/system-*.txt
 ```
 
 A hit = present (settles it against my inferred "not seen"). No hit = confirmed absent from what the CLI sends.
@@ -53,8 +53,8 @@ A hit = present (settles it against my inferred "not seen"). No hit = confirmed 
 ## Diff two models — same CLI version only
 
 ```bash
-diff <(sort captures/system-*claude-opus-4-8.txt) <(sort captures/system-*claude-opus-5.txt)   # unordered set diff
-diff captures/system-*claude-opus-4-8.txt captures/system-*claude-opus-5.txt                   # ordered, shows moves
+diff <(sort captures/claude-opus-4-8/system-*.txt) <(sort captures/claude-opus-5/system-*.txt)   # unordered set diff
+diff captures/claude-opus-4-8/system-*.txt captures/claude-opus-5/system-*.txt                   # ordered, shows moves
 ```
 
 Run both captures at the **same** `claude --version`, or the diff is measuring a harness bump, not the model.
